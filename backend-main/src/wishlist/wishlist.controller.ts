@@ -16,7 +16,7 @@ export class WishlistController {
   @ApiOperation({ summary: 'Get user wishlist' })
   @ApiResponse({ status: 200, description: 'Wishlist retrieved successfully' })
   async getUserWishlist(@GetCurrentUserId() userId: number) {
-    return this.wishlistService.getOrCreateWishlist(userId);
+    return this.wishlistService.list(userId);
   }
 
   @Post('product/:productId')
@@ -26,7 +26,7 @@ export class WishlistController {
     @GetCurrentUserId() userId: number,
     @Param('productId', ParseIntPipe) productId: number
   ) {
-    return this.wishlistService.addToWishlist(userId, { product_id: productId });
+    return this.wishlistService.add(userId, productId);
   }
 
   @Delete('product/:productId')
@@ -36,7 +36,7 @@ export class WishlistController {
     @GetCurrentUserId() userId: number,
     @Param('productId', ParseIntPipe) productId: number
   ) {
-    return this.wishlistService.removeFromWishlist(userId, { product_id: productId });
+    return this.wishlistService.remove(userId, productId);
   }
 
   @Get('check/:productId')
@@ -46,21 +46,20 @@ export class WishlistController {
     @GetCurrentUserId() userId: number,
     @Param('productId', ParseIntPipe) productId: number
   ) {
-    return this.wishlistService.isInWishlist(userId, productId);
+    return this.wishlistService.has(userId, productId);
   }
 
   @Get('count')
   @ApiOperation({ summary: 'Get wishlist items count' })
   @ApiResponse({ status: 200, description: 'Wishlist count retrieved' })
   async getWishlistCount(@GetCurrentUserId() userId: number) {
-    const wishlist = await this.wishlistService.getOrCreateWishlist(userId);
-    return wishlist.items?.length || 0;
+    return this.wishlistService.count(userId);
   }
 
   @Delete('clear')
   @ApiOperation({ summary: 'Clear entire wishlist' })
   @ApiResponse({ status: 200, description: 'Wishlist cleared successfully' })
   async clearWishlist(@GetCurrentUserId() userId: number) {
-    return this.wishlistService.clearWishlist(userId);
+    return this.wishlistService.clear(userId);
   }
 }
