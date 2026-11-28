@@ -86,6 +86,13 @@ test("xaridor: yosh → mahsulot → kirish → savat → naqd buyurtma; admin: 
   await page.getByRole("button", { name: "Sharhni yuborish" }).click();
   await expect(page.getByText("Bolam juda yaxshi koʻrdi")).toBeVisible();
   await expect(page.getByText("Xarid qilgan")).toBeVisible();
+  // Bitta mahsulotga bitta sharh: yozilgandan keyin tugma yoʻqoladi (ham darhol, ham qayta ochilganda),
+  // oʻrnida "sizning sharhingiz" belgisi turadi. Ilgari tugma qolardi va ikkinchi urinishni server rad etardi.
+  await expect(page.getByRole("button", { name: "Sharh yozish" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Bolam juda yaxshi koʻrdi")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sharh yozish" })).toHaveCount(0);
+  await expect(page.getByText("Sizning sharhingiz")).toBeVisible();
   await shot(page, "product-review");
 });
 

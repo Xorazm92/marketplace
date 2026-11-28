@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
 import type { Review, ReviewStats } from "@/lib/types";
@@ -25,13 +25,31 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Xaridorning shu mahsulotga yozgan sharhi (id). Server bitta mahsulotga bitta sharh qabul qiladi —
+  // sharhi bor xaridorga "Sharh yozish" koʻrsatilsa, ikkinchi urinish faqat xato bilan tugardi.
+  const [mineId, setMineId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    api<Array<{ id: number; product_id: number }>>("/reviews/mine")
+      .then((list) => {
+        if (!cancelled) setMineId(list.find((review) => review.product_id === productId)?.id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, productId]);
+  const ownId = user ? mineId : null;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await api("/reviews", { body: { product_id: productId, rating, comment: comment.trim() || undefined } });
+      const created = await api<{ id: number }>("/reviews", { body: { product_id: productId, rating, comment: comment.trim() || undefined } });
+      setMineId(created.id);
       setOpen(false);
       setComment("");
       router.refresh();
@@ -54,7 +72,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
         )}
       </div>
 
-      {user && !open && (
+      {user && ownId == null && !open && (
         <Button variant="secondary" onClick={() => setOpen(true)}>Sharh yozish</Button>
       )}
       {open && (
@@ -88,6 +106,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
                 <Stars value={review.rating} />
                 <span className="font-semibold">{review.user.first_name || "Xaridor"}</span>
                 {review.is_verified && <span className="text-block-green">Xarid qilgan</span>}
+                {review.id === ownId && <span className="rounded-full bg-paper px-2 py-0.5 text-xs font-semibold">Sizning sharhingiz</span>}
                 <span className="text-ink-soft">{formatDate(review.createdAt)}</span>
               </div>
               {review.title && <p className="mt-1 font-semibold">{review.title}</p>}
