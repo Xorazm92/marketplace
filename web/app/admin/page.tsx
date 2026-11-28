@@ -29,23 +29,23 @@ export default function AdminDashboard() {
   const waiting = (data.orders_by_status.PENDING ?? 0) + (data.orders_by_status.CONFIRMED ?? 0);
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-extrabold">Umumiy holat</h1>
+      <h1 className="text-3xl sm:text-4xl">Umumiy holat</h1>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Link href="/admin/orders?status=PENDING" className="rounded-2xl border-2 border-ink bg-block-yellow p-5">
-          <p className="font-display text-5xl font-extrabold">{waiting}</p>
+        <Link href="/admin/orders?status=PENDING" className="rounded-2xl bg-accent-soft p-5">
+          <p className="font-display text-5xl">{waiting}</p>
           <p className="font-semibold">buyurtma ishlov kutmoqda</p>
         </Link>
-        <div className="rounded-2xl border-2 border-line bg-white p-5">
+        <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-2xl font-bold">{formatSum(data.revenue_today)}</p>
           <p className="text-ink-soft">bugun tushgan ({data.paid_orders_today} ta)</p>
         </div>
-        <div className="rounded-2xl border-2 border-line bg-white p-5">
+        <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-2xl font-bold">{formatSum(data.revenue_total)}</p>
           <p className="text-ink-soft">jami tushgan ({data.paid_orders_total} ta)</p>
         </div>
       </div>
       <div className="grid gap-6 md:grid-cols-2">
-        <section className="rounded-2xl border-2 border-line bg-white p-5">
+        <section className="rounded-2xl border border-line bg-white p-5">
           <h2 className="mb-3 text-xl font-bold">Buyurtmalar holati</h2>
           <ul className="space-y-1">
             {Object.entries(ORDER_STATUS_LABEL).map(([status, label]) => (
@@ -57,7 +57,7 @@ export default function AdminDashboard() {
           </ul>
           <p className="mt-3 text-sm text-ink-soft">{data.users} xaridor, {data.active_products} faol mahsulot</p>
         </section>
-        <section className="rounded-2xl border-2 border-line bg-white p-5">
+        <section className="rounded-2xl border border-line bg-white p-5">
           <h2 className="mb-3 text-xl font-bold">Tugayotgan mahsulotlar</h2>
           {data.low_stock.length ? (
             <ul className="space-y-1">

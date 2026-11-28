@@ -10,7 +10,7 @@ import { Button, ErrorNote, Field, inputStyles } from "./ui";
 
 function Stars({ value, label }: { value: number; label?: string }) {
   return (
-    <span aria-label={label ?? `${value} yulduz`} className="whitespace-nowrap text-block-yellow [text-shadow:0_0_1px_#1d2440]">
+    <span aria-label={label ?? `${value} yulduz`} className="whitespace-nowrap text-ink">
       {"★".repeat(Math.round(value))}
       <span className="text-line">{"★".repeat(5 - Math.round(value))}</span>
     </span>
@@ -63,7 +63,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
   return (
     <section className="space-y-4 border-t border-line pt-8" aria-labelledby="reviews-title">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="reviews-title" className="text-3xl font-bold">Sharhlar</h2>
+        <h2 id="reviews-title" className="text-2xl font-bold">Sharhlar</h2>
         {stats.count > 0 && (
           <p className="text-lg">
             <Stars value={stats.average ?? 0} label={`Oʻrtacha ${stats.average} yulduz`} /> <span className="font-semibold">{stats.average}</span>
@@ -76,12 +76,12 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
         <Button variant="secondary" onClick={() => setOpen(true)}>Sharh yozish</Button>
       )}
       {open && (
-        <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-line bg-white p-4">
+        <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-4">
           <fieldset>
             <legend className="mb-1 text-sm font-semibold">Baho</legend>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" aria-pressed={n <= rating} aria-label={`${n} yulduz`} onClick={() => setRating(n)} className={`text-3xl ${n <= rating ? "text-block-yellow" : "text-line"}`}>
+                <button key={n} type="button" aria-pressed={n <= rating} aria-label={`${n} yulduz`} onClick={() => setRating(n)} className={`text-3xl ${n <= rating ? "text-ink" : "text-line"}`}>
                   ★
                 </button>
               ))}
@@ -101,7 +101,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
       {initial.length ? (
         <ul className="space-y-3">
           {initial.map((review) => (
-            <li key={review.id} className="rounded-2xl border-2 border-line bg-white p-4">
+            <li key={review.id} className="rounded-2xl border border-line bg-white p-4">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Stars value={review.rating} />
                 <span className="font-semibold">{review.user.first_name || "Xaridor"}</span>

@@ -45,8 +45,8 @@ export default function AdminAccountsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-4xl font-extrabold">Adminlar</h1>
-      <form onSubmit={create} className="grid gap-3 rounded-2xl border-2 border-line bg-white p-4 sm:grid-cols-2">
+      <h1 className="text-3xl sm:text-4xl">Adminlar</h1>
+      <form onSubmit={create} className="grid gap-3 rounded-2xl border border-line bg-white p-4 sm:grid-cols-2">
         <Field label="Telefon"><input className={inputStyles} value={form.phone_number} onChange={set("phone_number")} required /></Field>
         <Field label="Parol" hint="Kamida 12 belgi"><input className={inputStyles} type="password" value={form.password} onChange={set("password")} minLength={12} required autoComplete="new-password" /></Field>
         <Field label="Ism"><input className={inputStyles} value={form.first_name} onChange={set("first_name")} required /></Field>

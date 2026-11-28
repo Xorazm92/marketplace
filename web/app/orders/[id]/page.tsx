@@ -76,7 +76,7 @@ function OrderView() {
         <ErrorNote>Buyurtma yaratildi, lekin toʻlov sahifasi ochilmadi. «Toʻlash» tugmasi bilan qayta urinib koʻring.</ErrorNote>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-4xl font-extrabold">{order.order_number}</h1>
+        <h1 className="text-3xl sm:text-4xl">{order.order_number}</h1>
         <StatusBadge status={order.status} />
         <StatusBadge status={order.payment_status} kind="payment" />
       </div>
@@ -87,7 +87,7 @@ function OrderView() {
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <ul className="space-y-3">
           {order.items.map((item) => (
-            <li key={item.product_id} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-3">
+            <li key={item.product_id} className="flex gap-3 rounded-2xl border border-line bg-white p-3">
               <ProductImage src={item.image} alt={item.title} className="h-16 w-16 shrink-0 rounded-xl" />
               <div className="flex flex-1 flex-wrap justify-between gap-2">
                 {item.slug ? <Link href={`/p/${item.slug}`} className="font-semibold hover:underline">{item.title}</Link> : <span className="font-semibold">{item.title}</span>}
@@ -96,7 +96,7 @@ function OrderView() {
             </li>
           ))}
         </ul>
-        <aside className="h-fit space-y-3 rounded-2xl border-2 border-ink bg-white p-5 text-sm">
+        <aside className="h-fit space-y-3 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-5 text-sm">
           <div className="flex justify-between"><span>Mahsulotlar</span><span>{formatSum(order.total_amount)}</span></div>
           <div className="flex justify-between"><span>Yetkazish</span><span>{order.shipping_amount ? formatSum(order.shipping_amount) : "Bepul"}</span></div>
           <div className="flex justify-between text-lg"><span>Jami</span><span className="font-bold">{formatSum(order.final_amount)}</span></div>

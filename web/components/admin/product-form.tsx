@@ -138,7 +138,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
-      <form onSubmit={save} className="space-y-4 rounded-2xl border-2 border-line bg-white p-5">
+      <form onSubmit={save} className="space-y-4 rounded-2xl border border-line bg-white p-5">
         <Field label="Nomi"><input className={inputStyles} value={form.title} onChange={set("title")} required minLength={2} maxLength={200} /></Field>
         <Field label="Qisqa tavsif" hint="Kartada va qidiruvda koʻrinadi"><input className={inputStyles} value={form.short_description} onChange={set("short_description")} maxLength={300} /></Field>
         <Field label="Toʻliq tavsif"><textarea className={inputStyles} rows={6} value={form.description} onChange={set("description")} required /></Field>
@@ -181,7 +181,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
       {current ? (
         <aside className="space-y-4">
           {!moderator && (
-            <section className="space-y-2 rounded-2xl border-2 border-line bg-white p-4">
+            <section className="space-y-2 rounded-2xl border border-line bg-white p-4">
               <h2 className="font-sans text-base font-bold">Omborda</h2>
               <div className="flex gap-2">
                 <input className={inputStyles} type="number" min={0} value={stock} onChange={(e) => setStock(e.target.value)} aria-label="Zaxira soni" />
@@ -189,7 +189,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               </div>
             </section>
           )}
-          <section className="space-y-2 rounded-2xl border-2 border-line bg-white p-4">
+          <section className="space-y-2 rounded-2xl border border-line bg-white p-4">
             <h2 className="font-sans text-base font-bold">Rasmlar</h2>
             <div className="grid grid-cols-3 gap-2">
               {current.images.map((image) => (

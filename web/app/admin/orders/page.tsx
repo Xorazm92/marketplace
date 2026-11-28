@@ -29,7 +29,7 @@ function Orders() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-4xl font-extrabold">Buyurtmalar</h1>
+      <h1 className="text-3xl sm:text-4xl">Buyurtmalar</h1>
       <div className="flex flex-wrap gap-2">
         <input className={`${inputStyles} max-w-xs`} placeholder="Raqam yoki telefon" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <select className={`${inputStyles} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
@@ -43,7 +43,7 @@ function Orders() {
           <Table head={["Raqam", "Xaridor", "Sana", "Summa", "Toʻlov", "Holat"]}>
             {data.items.map((o) => (
               <tr key={o.id}>
-                <td className="px-3 py-2"><Link href={`/admin/orders/${o.id}`} className="font-semibold text-block-blue hover:underline">{o.order_number}</Link></td>
+                <td className="px-3 py-2"><Link href={`/admin/orders/${o.id}`} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">{o.order_number}</Link></td>
                 <td className="px-3 py-2">{o.user.first_name} {o.user.phone_number}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatDate(o.createdAt)}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatSum(o.final_amount)}</td>

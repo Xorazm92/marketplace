@@ -64,7 +64,7 @@ function LoginForm() {
 
   return (
     <div className="mx-auto max-w-sm space-y-6 pt-6">
-      <h1 className="text-4xl font-extrabold">Kirish</h1>
+      <h1 className="text-3xl sm:text-4xl">Kirish</h1>
       {step === "phone" ? (
         <form onSubmit={sendCode} className="space-y-4">
           <Field label="Telefon raqam" hint="Raqamingizga 6 xonali kod yuboramiz">
@@ -77,7 +77,7 @@ function LoginForm() {
         <form onSubmit={verify} className="space-y-4">
           <p className="text-ink-soft">
             Kod {phone} raqamiga yuborildi.{" "}
-            <button type="button" className="font-semibold text-block-blue hover:underline" onClick={() => setStep("phone")}>Raqamni oʻzgartirish</button>
+            <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setStep("phone")}>Raqamni oʻzgartirish</button>
           </p>
           <Field label="SMS kod">
             <input className={`${inputStyles} text-2xl tracking-[0.4em]`} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required autoFocus />

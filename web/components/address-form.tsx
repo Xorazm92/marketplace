@@ -47,7 +47,7 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Address)
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border-2 border-line bg-white p-4">
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nomi">
           <input className={inputStyles} value={form.name} onChange={set("name")} required maxLength={60} />

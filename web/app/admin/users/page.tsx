@@ -35,7 +35,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-4xl font-extrabold">Xaridorlar</h1>
+      <h1 className="text-3xl sm:text-4xl">Xaridorlar</h1>
       <input className={`${inputStyles} max-w-xs`} placeholder="Telefon yoki ism" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
       <ErrorNote>{error}</ErrorNote>
       {!data ? <Spinner /> : (

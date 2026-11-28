@@ -52,14 +52,14 @@ export default function AdminOrderPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-4xl font-extrabold">{order.order_number}</h1>
+        <h1 className="text-3xl sm:text-4xl">{order.order_number}</h1>
         <StatusBadge status={order.status} />
         <StatusBadge status={order.payment_status} kind="payment" />
       </div>
       <OrderProgress status={order.status} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="space-y-1 rounded-2xl border-2 border-line bg-white p-4 text-sm">
+        <section className="space-y-1 rounded-2xl border border-line bg-white p-4 text-sm">
           <h2 className="font-sans text-base font-bold">Xaridor</h2>
           <p>{[order.user.first_name, order.user.last_name].filter(Boolean).join(" ")}{order.user.first_name || order.user.last_name ? ", " : ""}{order.user.phone_number}</p>
           {order.shipping && (
@@ -71,7 +71,7 @@ export default function AdminOrderPage() {
           {order.notes && <p>Izoh: {order.notes}</p>}
           <p>Toʻlov: {PAYMENT_METHOD_LABEL[order.payment_method]}</p>
         </section>
-        <section className="space-y-3 rounded-2xl border-2 border-ink bg-white p-4">
+        <section className="space-y-3 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-4">
           <h2 className="font-sans text-base font-bold">Holatni oʻzgartirish</h2>
           {online && order.payment_status !== "PAID" && order.status === "PENDING" && (
             <p className="text-sm text-ink-soft">Onlayn toʻlov tushgach buyurtma oʻzi tasdiqlanadi.</p>

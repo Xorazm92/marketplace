@@ -61,14 +61,14 @@ function Profile() {
           </div>
         </form>
         <div className="flex gap-3 pt-4">
-          <Link href="/orders" className="font-semibold text-block-blue hover:underline">Buyurtmalarim</Link>
+          <Link href="/orders" className="font-semibold text-ink underline underline-offset-4 hover:text-accent">Buyurtmalarim</Link>
           <button className="font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/"); }}>Chiqish</button>
         </div>
       </section>
       <section className="space-y-3">
         <h2 className="text-2xl font-bold">Manzillar</h2>
         {addresses.map((address) => (
-          <div key={address.id} className="flex items-start justify-between gap-3 rounded-2xl border-2 border-line bg-white p-4">
+          <div key={address.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-4">
             <AddressLine address={address} />
             <button className="text-sm font-semibold text-block-red hover:underline" onClick={() => removeAddress(address.id)}>Oʻchirish</button>
           </div>
@@ -76,7 +76,7 @@ function Profile() {
         {adding ? (
           <AddressForm onSaved={(a) => { setAddresses((list) => [a, ...list]); setAdding(false); }} onCancel={() => setAdding(false)} />
         ) : (
-          <button className="font-semibold text-block-blue hover:underline" onClick={() => setAdding(true)}>Manzil qoʻshish</button>
+          <button className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setAdding(true)}>Manzil qoʻshish</button>
         )}
         <ErrorNote>{error}</ErrorNote>
       </section>
@@ -87,7 +87,7 @@ function Profile() {
 export default function ProfilePage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-extrabold">Profil</h1>
+      <h1 className="text-3xl sm:text-4xl">Profil</h1>
       <RequireUser>
         <Profile />
       </RequireUser>

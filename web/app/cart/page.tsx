@@ -48,13 +48,13 @@ function Cart() {
     <div className="grid gap-6 md:grid-cols-[1fr_320px]">
       <ul className="space-y-3">
         {cart.items.map((item) => (
-          <li key={item.id} className="flex gap-3 rounded-2xl border-2 border-line bg-white p-3">
+          <li key={item.id} className="flex gap-3 rounded-2xl border border-line bg-white p-3">
             <ProductImage src={item.product.product_image[0]?.url} alt={item.product.title} className="h-20 w-20 shrink-0 rounded-xl" />
             <div className="flex flex-1 flex-col gap-2">
               <Link href={`/p/${item.product.slug}`} className="font-semibold hover:underline">{item.product.title}</Link>
               {!item.product.is_active && <p className="text-sm text-block-red">Sotuvdan olingan — savatdan oʻchiring</p>}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center rounded-xl border-2 border-line">
+                <div className="flex items-center rounded-xl border border-line">
                   <button className="px-3 py-1" aria-label="Kamaytirish" onClick={() => change(item.id, item.quantity - 1)}>−</button>
                   <span className="min-w-6 text-center font-semibold">{item.quantity}</span>
                   <button className="px-3 py-1" aria-label="Koʻpaytirish" onClick={() => change(item.id, item.quantity + 1)}>+</button>
@@ -65,7 +65,7 @@ function Cart() {
           </li>
         ))}
       </ul>
-      <aside className="h-fit space-y-4 rounded-2xl border-2 border-ink bg-white p-5">
+      <aside className="h-fit space-y-4 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-5">
         <div className="flex justify-between text-lg">
           <span>Jami</span>
           <span className="font-bold">{formatSum(cart.total_amount)}</span>
@@ -81,7 +81,7 @@ function Cart() {
 export default function CartPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-extrabold">Savat</h1>
+      <h1 className="text-3xl sm:text-4xl">Savat</h1>
       <RequireUser>
         <Cart />
       </RequireUser>

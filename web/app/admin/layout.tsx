@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { AdminSessionProvider, useAdmin } from "@/components/admin/admin-session";
+import { LogoMark } from "@/components/logo";
 import { Spinner } from "@/components/ui";
 
 const NAV = [
@@ -43,7 +44,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid gap-6 md:grid-cols-[200px_1fr]">
       <aside className="space-y-4">
-        <Link href="/admin" className="font-display text-2xl font-extrabold">inbola admin</Link>
+        <Link href="/admin" className="flex items-center gap-2 font-display text-2xl"><LogoMark className="h-8 w-8" />inbola admin</Link>
         <nav className="flex flex-wrap gap-1 md:flex-col">
           {nav.map((item) => (
             <Link key={item.href} href={item.href} className={`rounded-lg px-3 py-2 font-semibold ${isActive(item.href) ? "bg-ink text-white" : "hover:bg-white"}`}>
