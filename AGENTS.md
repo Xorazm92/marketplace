@@ -2,7 +2,7 @@
 
 NestJS 11 + Prisma 6 + PostgreSQL (`backend-main/`) va Next.js 16 App Router
 (`web/`). Olib tashlangan eski kod va uni qaytarish: `docs/ICEBOX.md`.
-Deploy: `docs/DEPLOYMENT.md`. Birinchi reliz qamrovi va bosqichlari: `docs/plan/MVP_ROADMAP.md`.
+Deploy: `docs/DEPLOYMENT.md`, reliz: `docs/RELEASE_CHECKLIST.md`, nosozliklar: `docs/RUNBOOK.md`. Birinchi reliz qamrovi va bosqichlari: `docs/plan/MVP_ROADMAP.md`.
 O'lchanadigan tayyorlik mezonlari: `docs/QUALITY_BAR.md`.
 
 ## Uy qoidalari
@@ -19,6 +19,8 @@ O'lchanadigan tayyorlik mezonlari: `docs/QUALITY_BAR.md`.
 - **Har yozuv endpoint'ida guard bor.** Egalik servisda `where: { id, user_id }`
   bilan tekshiriladi; UI hech qachon yagona to'siq emas. Foydalanuvchi — `UserGuard`,
   admin — `AdminGuard` (+ `SuperAdminGuard`); token turlari bir-birining o'rnida o'tmaydi.
+  `AdminGuard` MODERATOR'ni standart holatda rad etadi — unga ochiq endpoint `@AllowModerator()`
+  bilan belgilanadi va `docs/PERMISSIONS.md` + `hardening.e2e-spec.ts` ga qo'shiladi.
 - **Secret'lar uchun koddagi fallback yo'q.** Env yetishmasa server ishga tushmasligi kerak.
 
 ## Buyruqlar
@@ -43,13 +45,17 @@ npx playwright test                  # backend va web build qilingan bo'lsin; PW
 
 # ildiz
 bash .claude/hooks/guard-bash.test.sh .claude/hooks/guard-bash.sh
+# CI'dagi barcha qadamlar (PR oldidan; ikkala baza nomi `_test` bilan tugashi shart):
+TEST_DATABASE_URL=... E2E_DATABASE_URL=... bash scripts/verify-all.sh [--docker]
+node scripts/load-smoke.mjs <url> [--c 20] [--d 10]   # qisqa yuk sinovi, faqat o'z muhitingizga
 ```
 
 ## Modullar (MVP)
 
 `identity/` (auth, OTP, SMS, token) · `catalog/` (mahsulotlar) · `order/` · `payments/`
 (Payme, Click) · `account/` (manzillar) · `backoffice/` (admin dashboard, userlar) ·
-`cart/` · `wishlist/` · `category/` · `brand/` · `region/` · `district/` · `review/` · `health/`.
+`cart/` · `wishlist/` · `category/` · `brand/` · `region/` · `district/` · `review/` · `health/`
+(`/health`, `/ready` — baza bilan; `/health/live` — faqat jarayon).
 Eski modullar olib tashlangan (`docs/ICEBOX.md`); ularni git'dan qaytarishdan oldin
 o'sha ro'yxatdagi xavfsizlik sabablarini o'qing.
 
@@ -74,6 +80,21 @@ Har biri 2026-09-29 review'ida kodda topilgan (`docs/plan/MVP_ROADMAP.md` §2).
 - **Buyurtma holati "o'qib, keyin yoz" bilan o'zgartirilmaydi.** Faqat shartli `updateMany`
   (`where: { id, status: <o'qilgan holat> }`) va `count` tekshiruvi: xaridor, admin va callback
   bir vaqtda kelganda zaxirasi qaytarilgan buyurtma "tasdiqlangan" bo'lib qolgan edi (2026-11-27).
+- **Zaxira mutlaq son bilan shartsiz yozilmaydi.** Admin `expected_quantity` (o'zi ko'rgan qiymat)
+  yuboradi; shu orada buyurtma tushgan bo'lsa 409. Buyurtma yo'lida — faqat shartli `decrement`.
+- **Mijoz yuborgan `X-Forwarded-For` ga ishonilmaydi.** `web/lib/proxy.ts` uni faqat
+  `TRUST_PROXY_HEADERS=true` (oldida nginx) bo'lganda uzatadi; aks holda kirish/OTP chegaralari
+  har so'rovda boshqa "IP" yuborib aylanib o'tilardi.
+- **OTP yuborishda uch chegara** (`identity/otp.service.ts`): raqam, IP'dan turli raqamlar, umumiy
+  byudjet. Logga to'liq raqam, IP va kod tushmaydi (`common/security/mask.ts`).
+- **Ochiq katalog endpoint'lari `@SkipThrottle()`.** Web server SSR so'rovlarini bitta IP'dan yuboradi:
+  backend'dagi IP chegarasi 300 so'rov/daq dan keyin mahsulot sahifalarini hammaga 500 qilardi.
+  Tashqi mijozlar nginx `limit_req` bilan cheklanadi. Yangi ochiq o'qish endpoint'i SSR'da
+  ishlatilsa — shu dekorator kerak.
+- **nginx `proxy_pass` o'zgaruvchi orqali** (`set $backend ...` + `resolver 127.0.0.11`): nom
+  to'g'ridan-to'g'ri yozilsa, deploy'da konteyner IP'si o'zgarganda nginx 502 qaytarardi.
+- **Loglar tuzilmali va shaxsiy ma'lumotsiz.** Hodisa — `logger.log({ event: '...', ... })` obyekti;
+  telefon `maskPhone()` bilan, so'rov satri/token/parol/kod hech qachon. Prodda har satr JSON.
 - **Eski `.env` kalitlari** (`ACCESS_TOKEN_KEY`, `SESSION_SECRET`, `UZUM_*`) endi o'qilmaydi.
 - **`prisma migrate reset` / `db push --force-reset` ishlatilmaydi** — qo'riqchi to'sadi.
 - **`.env*`, `*.db`, `dump.rdb` repoga qo'shilmaydi** — qo'riqchi to'sadi.
