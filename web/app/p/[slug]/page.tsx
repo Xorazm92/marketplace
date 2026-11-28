@@ -10,7 +10,18 @@ import { serverApi } from "@/lib/server-api";
 export async function generateMetadata(props: PageProps<"/p/[slug]">): Promise<Metadata> {
   const { slug } = await props.params;
   const product = await serverApi.product(slug);
-  return product ? { title: product.title, description: product.short_description ?? undefined } : { title: "Topilmadi" };
+  if (!product) return { title: "Topilmadi" };
+  const description = product.short_description ?? undefined;
+  // Mahsulot havolasi ulashilganda mahsulotning oʻz rasmi chiqadi; rasm boʻlmasa — doʻkonning umumiy rasmi.
+  const image = product.images[0]?.url;
+  return {
+    title: product.title,
+    description,
+    openGraph: { type: "website", siteName: "INBOLA", locale: "uz_UZ", title: product.title, description, images: image
+        ? [{ url: image, alt: product.title }]
+        // Sahifa openGraph'ni oʻzi berganda ildizdagi opengraph-image.png meros boʻlmaydi — aniq koʻrsatiladi.
+        : [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "INBOLA — bolalar uchun oʻyinchoq, kitob va kiyimlar" }] },
+  };
 }
 
 export default async function ProductPage(props: PageProps<"/p/[slug]">) {

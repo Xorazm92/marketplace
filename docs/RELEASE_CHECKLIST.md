@@ -19,6 +19,9 @@ Tafsilotlar: `docs/DEPLOYMENT.md`; nosozliklar: `docs/RUNBOOK.md`.
 - [ ] Yetkazish narxi qoidasi belgilangan: `SHIPPING_FLAT_FEE`, `FREE_SHIPPING_FROM` (hozir 0).
 - [ ] OTP byudjeti kutilgan oqimga mos: `OTP_GLOBAL_PER_HOUR`, `OTP_GLOBAL_PER_DAY`, `OTP_IP_PHONES_PER_HOUR`.
 - [ ] Tashqi monitoring `https://<domen>/health` ga ulangan.
+- [ ] Katalog toʻldirilgan: har mahsulotda haqiqiy foto (admin → Mahsulotlar → "Rasm yuklash", JPG/PNG/WEBP, 5 MB gacha),
+      narx, zaxira, yosh oraligʻi. Prod bazaga demo mahsulot tushmaydi (`seed:prod`).
+- [ ] Havola ulashib tekshirilgan (Telegram): INBOLA rasmi va nomi chiqadi (`SITE_URL` = haqiqiy domen).
 - [ ] Zaxira cron'i va serverdan tashqariga nusxa (`DEPLOYMENT.md` §5).
 - [ ] Eski remote shoxlarda ochiq qolgan DB/Redis parollari va JWT kalitlari yangisiga almashtirilgan.
 

@@ -40,7 +40,10 @@ services:
     logging: *logging
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      args:
+        SITE_URL: https://${DOMAIN}
     restart: unless-stopped
     environment:
       API_URL: http://backend:4000

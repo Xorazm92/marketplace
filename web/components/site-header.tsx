@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogoMark } from "./logo";
 import { useSession } from "./session";
 
 export function SiteHeader() {
@@ -12,8 +13,9 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:gap-6 sm:px-6">
-        <Link href="/" className="font-display text-3xl font-extrabold leading-none text-ink" aria-label="INBOLA bosh sahifa">
-          inbola
+        <Link href="/" className="flex items-center gap-2 font-display text-3xl font-extrabold leading-none text-ink" aria-label="INBOLA bosh sahifa">
+          <LogoMark className="h-9 w-9 shrink-0" />
+          <span className="hidden min-[400px]:inline">inbola</span>
         </Link>
         <form action="/catalog" className="hidden flex-1 sm:block" role="search">
           <input
