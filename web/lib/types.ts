@@ -22,6 +22,7 @@ export type Product = {
   max_order_quantity: number | null;
   in_stock: boolean;
   is_featured: boolean;
+  rating?: { average: number | null; count: number };
 };
 
 export type AdminProduct = Product & {

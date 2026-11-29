@@ -106,7 +106,7 @@ function Checkout() {
               onCancel={addresses.length ? () => setAdding(false) : undefined}
             />
           ) : (
-            <button className="font-semibold text-block-blue hover:underline" onClick={() => setAdding(true)}>Yangi manzil qoʻshish</button>
+            <button className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setAdding(true)}>Yangi manzil qoʻshish</button>
           )}
         </section>
 
@@ -126,7 +126,7 @@ function Checkout() {
         </Field>
       </div>
 
-      <aside className="h-fit space-y-4 rounded-2xl border-2 border-ink bg-white p-5">
+      <aside className="h-fit space-y-4 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-5">
         <ul className="space-y-1 text-sm">
           {cart.items.map((item) => (
             <li key={item.id} className="flex justify-between gap-2">
@@ -155,7 +155,7 @@ function Checkout() {
 export default function CheckoutPage() {
   return (
     <div className="space-y-6">
-      <h1 className="text-4xl font-extrabold">Rasmiylashtirish</h1>
+      <h1 className="text-3xl sm:text-4xl">Rasmiylashtirish</h1>
       <RequireUser>
         <Checkout />
       </RequireUser>

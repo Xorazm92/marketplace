@@ -5,6 +5,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Ulashish rasmlari uchun toʻliq manzil (app/layout.tsx metadataBase). docker-compose.prod.yml beradi.
+ARG SITE_URL
+ENV SITE_URL=$SITE_URL
 # public/ hozircha repoda yo'q (git bo'sh papkani saqlamaydi); usiz quyidagi
 # `COPY --from=build /app/public` butun build'ni yiqitadi.
 RUN mkdir -p public && npm run build

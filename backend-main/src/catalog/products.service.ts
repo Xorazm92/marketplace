@@ -9,17 +9,18 @@ import { defaultCurrencyId } from '../common/currency';
 import { UPLOADS_DIR } from '../config/multer.config';
 import { AdminListProductsQuery, ListProductsQuery, SetStockDto, UpsertProductDto } from './dto';
 
-const PRODUCT_INCLUDE = {
+export const PRODUCT_INCLUDE = {
   product_image: { orderBy: [{ is_primary: 'desc' }, { sort_order: 'asc' }, { id: 'asc' }] },
   category: { select: { id: true, name: true, slug: true } },
   brand: { select: { id: true, name: true, logo: true } },
   inventory: { select: { stock_quantity: true } },
 } satisfies Prisma.ProductInclude;
 
-type ProductRow = Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>;
+export type ProductRow = Prisma.ProductGetPayload<{ include: typeof PRODUCT_INCLUDE }>;
+export type Rating = { average: number | null; count: number };
 
 // Xaridorga ko'rinadigan mahsulot sharti — bitta joyda, ro'yxat va tafsilot bir xil ishlasin.
-const PUBLIC_WHERE: Prisma.ProductWhereInput = { is_active: true, is_deleted: false, is_checked: 'APPROVED' };
+export const PUBLIC_WHERE: Prisma.ProductWhereInput = { is_active: true, is_deleted: false, is_checked: 'APPROVED' };
 
 // Bazada NOT NULL bo'lgan maydonlar. `null` — "bo'shatish" degani, bular esa bo'shatilmaydi:
 // validator (IsOptional) null'ni o'tkazib yuboradi va Prisma 500 berardi.
@@ -69,7 +70,8 @@ export class ProductsService {
       this.prisma.product.findMany({ where, include: PRODUCT_INCLUDE, orderBy, skip: (page - 1) * limit, take: limit }),
       this.prisma.product.count({ where }),
     ]);
-    return { items: rows.map(toPublic), total, page, limit, pages: Math.ceil(total / limit) };
+    const ratings = await productRatings(this.prisma, rows.map((row) => row.id));
+    return { items: rows.map((row) => toPublic(row, ratings.get(row.id))), total, page, limit, pages: Math.ceil(total / limit) };
   }
 
   async findPublic(idOrSlug: string) {
@@ -80,7 +82,7 @@ export class ProductsService {
     if (!product) throw new NotFoundException('Mahsulot topilmadi');
     // Ko'rishlar soni "popular" saralash uchun; javobni kutdirmaydi.
     this.prisma.product.update({ where: { id: product.id }, data: { view_count: { increment: 1 } } }).catch(() => undefined);
-    return toPublic(product);
+    return toPublic(product, (await productRatings(this.prisma, [product.id])).get(product.id));
   }
 
   async listAdmin(query: AdminListProductsQuery) {
@@ -238,7 +240,18 @@ function inStock(product: ProductRow): boolean {
   return product.inventory ? product.inventory.stock_quantity > 0 : product.availability_status !== 'out_of_stock';
 }
 
-function toPublic(product: ProductRow) {
+// Kartadagi reyting (★ 4.5 (2)): bitta so'rovda butun sahifa uchun — har karta uchun alohida so'rov (N+1) emas.
+export async function productRatings(prisma: PrismaService, ids: number[]): Promise<Map<number, Rating>> {
+  const map = new Map<number, Rating>();
+  if (!ids.length) return map;
+  const groups = await prisma.review.groupBy({ by: ['product_id'], where: { product_id: { in: ids } }, _avg: { rating: true }, _count: { _all: true } });
+  for (const group of groups) {
+    map.set(group.product_id, { average: group._avg.rating != null ? Math.round(group._avg.rating * 10) / 10 : null, count: group._count._all });
+  }
+  return map;
+}
+
+export function toPublic(product: ProductRow, rating: Rating = { average: null, count: 0 }) {
   return {
     id: product.id,
     slug: product.slug,
@@ -261,6 +274,7 @@ function toPublic(product: ProductRow) {
     max_order_quantity: product.max_order_quantity,
     in_stock: inStock(product),
     is_featured: product.is_featured,
+    rating,
   };
 }
 

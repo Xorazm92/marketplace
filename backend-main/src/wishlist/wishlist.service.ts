@@ -1,157 +1,55 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { AddToWishlistDto, RemoveFromWishlistDto } from './dto/wishlist.dto';
+import { PRODUCT_INCLUDE, PUBLIC_WHERE, productRatings, toPublic } from '../catalog/products.service';
 
+// Sevimlilar (yurakcha). Javob katalog kartasi bilan bir xil shaklda: sahifa ProductCard'ni
+// qayta ishlatadi. Qo'shish va olib tashlash idempotent — yurakchani ikki marta bosish,
+// tarmoq qayta yuborishi xato bermaydi. Sotuvdan olingan mahsulot ko'rsatilmaydi.
 @Injectable()
 export class WishlistService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getOrCreateWishlist(userId: number) {
-    let wishlist = await this.prisma.wishlist.findUnique({
-      where: { user_id: userId },
-      include: {
-        items: {
-          include: {
-            product: {
-              include: {
-                product_image: true,
-                currency: true,
-              },
-            },
-          },
-        },
-      },
+  async list(userId: number) {
+    const items = await this.prisma.wishlistItem.findMany({
+      where: { wishlist: { user_id: userId }, product: PUBLIC_WHERE },
+      include: { product: { include: PRODUCT_INCLUDE } },
+      orderBy: { id: 'desc' },
     });
-
-    if (!wishlist) {
-      wishlist = await this.prisma.wishlist.create({
-        data: { user_id: userId },
-        include: {
-          items: {
-            include: {
-              product: {
-                include: {
-                  product_image: true,
-                  currency: true,
-                },
-              },
-            },
-          },
-        },
-      });
-    }
-
+    const ratings = await productRatings(this.prisma, items.map((item) => item.product_id));
     return {
-      ...wishlist,
-      total_items: wishlist.items.length,
+      items: items.map((item) => toPublic(item.product, ratings.get(item.product_id))),
+      product_ids: items.map((item) => item.product_id),
+      total_items: items.length,
     };
   }
 
-  async addToWishlist(userId: number, addToWishlistDto: AddToWishlistDto) {
-    const { product_id } = addToWishlistDto;
-
-    // Check if product exists
-    const product = await this.prisma.product.findUnique({
-      where: { id: product_id },
+  async add(userId: number, productId: number) {
+    const product = await this.prisma.product.findFirst({ where: { id: productId, ...PUBLIC_WHERE }, select: { id: true } });
+    if (!product) throw new NotFoundException('Mahsulot topilmadi yoki sotuvdan olingan');
+    const wishlist = await this.prisma.wishlist.upsert({ where: { user_id: userId }, create: { user_id: userId }, update: {}, select: { id: true } });
+    await this.prisma.wishlistItem.upsert({
+      where: { wishlist_id_product_id: { wishlist_id: wishlist.id, product_id: productId } },
+      create: { wishlist_id: wishlist.id, product_id: productId },
+      update: {},
     });
-
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
-
-    // Get or create wishlist
-    const wishlist = await this.getOrCreateWishlist(userId);
-
-    // Check if item already exists in wishlist
-    const existingItem = await this.prisma.wishlistItem.findUnique({
-      where: {
-        wishlist_id_product_id: {
-          wishlist_id: wishlist.id,
-          product_id,
-        },
-      },
-    });
-
-    if (existingItem) {
-      throw new BadRequestException('Product already in wishlist');
-    }
-
-    // Create new wishlist item
-    await this.prisma.wishlistItem.create({
-      data: {
-        wishlist_id: wishlist.id,
-        product_id,
-      },
-    });
-
-    return this.getOrCreateWishlist(userId);
+    return this.list(userId);
   }
 
-  async removeFromWishlist(userId: number, removeFromWishlistDto: RemoveFromWishlistDto) {
-    const { product_id } = removeFromWishlistDto;
-
-    const wishlist = await this.prisma.wishlist.findUnique({
-      where: { user_id: userId },
-    });
-
-    if (!wishlist) {
-      throw new NotFoundException('Wishlist not found');
-    }
-
-    const wishlistItem = await this.prisma.wishlistItem.findUnique({
-      where: {
-        wishlist_id_product_id: {
-          wishlist_id: wishlist.id,
-          product_id,
-        },
-      },
-    });
-
-    if (!wishlistItem) {
-      throw new NotFoundException('Product not found in wishlist');
-    }
-
-    await this.prisma.wishlistItem.delete({
-      where: { id: wishlistItem.id },
-    });
-
-    return this.getOrCreateWishlist(userId);
+  async remove(userId: number, productId: number) {
+    await this.prisma.wishlistItem.deleteMany({ where: { product_id: productId, wishlist: { user_id: userId } } });
+    return this.list(userId);
   }
 
-  async clearWishlist(userId: number) {
-    const wishlist = await this.prisma.wishlist.findUnique({
-      where: { user_id: userId },
-    });
-
-    if (!wishlist) {
-      throw new NotFoundException('Wishlist not found');
-    }
-
-    await this.prisma.wishlistItem.deleteMany({
-      where: { wishlist_id: wishlist.id },
-    });
-
-    return this.getOrCreateWishlist(userId);
+  async clear(userId: number) {
+    await this.prisma.wishlistItem.deleteMany({ where: { wishlist: { user_id: userId } } });
+    return this.list(userId);
   }
 
-  async isInWishlist(userId: number, productId: number): Promise<boolean> {
-    const wishlist = await this.prisma.wishlist.findUnique({
-      where: { user_id: userId },
-    });
+  async has(userId: number, productId: number): Promise<boolean> {
+    return (await this.prisma.wishlistItem.count({ where: { product_id: productId, wishlist: { user_id: userId } } })) > 0;
+  }
 
-    if (!wishlist) {
-      return false;
-    }
-
-    const wishlistItem = await this.prisma.wishlistItem.findUnique({
-      where: {
-        wishlist_id_product_id: {
-          wishlist_id: wishlist.id,
-          product_id: productId,
-        },
-      },
-    });
-
-    return !!wishlistItem;
+  async count(userId: number): Promise<number> {
+    return this.prisma.wishlistItem.count({ where: { wishlist: { user_id: userId }, product: PUBLIC_WHERE } });
   }
 }

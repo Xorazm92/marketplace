@@ -8,6 +8,9 @@ type Session = {
   user: User | null;
   ready: boolean;
   cartCount: number;
+  favorites: Set<number>;
+  // false — mehmon (chaqiruvchi kirish sahifasiga yuboradi).
+  toggleFavorite: (productId: number) => Promise<boolean>;
   signIn: (tokens: { access_token: string; refresh_token: string }, user: User) => void;
   signOut: () => Promise<void>;
   reloadCart: () => Promise<void>;
@@ -20,6 +23,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [favorites, setFavorites] = useState<Set<number>>(() => new Set());
+
+  const reloadFavorites = useCallback(async () => {
+    const list = await (getTokens("user") ? api<{ product_ids: number[] }>("/wishlist").catch(() => null) : Promise.resolve(null));
+    setFavorites(new Set(list?.product_ids ?? []));
+  }, []);
 
   const reloadCart = useCallback(async () => {
     const cart = await (getTokens("user") ? api<CartResponse>("/cart").catch(() => null) : Promise.resolve(null));
@@ -32,9 +41,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const me = await (getTokens("user") ? api<User>("/auth/me").catch(() => null) : Promise.resolve(null));
     setUser(me);
     setReady(true);
-    if (me) await reloadCart();
+    if (me) await Promise.all([reloadCart(), reloadFavorites()]);
     else setCartCount(0);
-  }, [reloadCart]);
+  }, [reloadCart, reloadFavorites]);
 
   useEffect(() => {
     // Holat faqat API javobidan keyin yoziladi (load ichidagi await); lint buni ko'rmaydi.
@@ -44,6 +53,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (!getTokens("user")) {
         setUser(null);
         setCartCount(0);
+        setFavorites(new Set());
       }
     };
     window.addEventListener("inbola:user-session", onChange);
@@ -54,12 +64,33 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     user,
     ready,
     cartCount,
+    favorites,
+    // Yurakcha darhol yonadi (kutish sezilmasin); server rad etsa — asl holatiga qaytadi.
+    toggleFavorite: async (productId) => {
+      if (!user) return false;
+      const adding = !favorites.has(productId);
+      const flip = (on: boolean) =>
+        setFavorites((current) => {
+          const next = new Set(current);
+          if (on) next.add(productId);
+          else next.delete(productId);
+          return next;
+        });
+      flip(adding);
+      try {
+        await api(`/wishlist/product/${productId}`, { method: adding ? "POST" : "DELETE" });
+      } catch {
+        flip(!adding);
+      }
+      return true;
+    },
     setUser,
     reloadCart,
     signIn: (tokens, nextUser) => {
       setTokens("user", tokens);
       setUser(nextUser);
       reloadCart();
+      reloadFavorites();
     },
     signOut: async () => {
       await api("/auth/logout", { method: "POST" }).catch(() => undefined);

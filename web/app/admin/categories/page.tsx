@@ -45,8 +45,8 @@ export default function AdminCategoriesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-4xl font-extrabold">Boʻlimlar</h1>
-      <form onSubmit={create} className="grid gap-3 rounded-2xl border-2 border-line bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <h1 className="text-3xl sm:text-4xl">Boʻlimlar</h1>
+      <form onSubmit={create} className="grid gap-3 rounded-2xl border border-line bg-white p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="Nomi"><input className={inputStyles} value={name} onChange={(e) => setName(e.target.value)} required /></Field>
         <Field label="Tavsif"><input className={inputStyles} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <Button type="submit">Qoʻshish</Button>

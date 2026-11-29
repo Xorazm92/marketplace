@@ -29,7 +29,7 @@ export default function AdminProductsPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl font-extrabold">Mahsulotlar</h1>
+        <h1 className="text-3xl sm:text-4xl">Mahsulotlar</h1>
         {canCreate && <ButtonLink href="/admin/products/new">Mahsulot qoʻshish</ButtonLink>}
       </div>
       <div className="flex flex-wrap gap-2">
@@ -46,7 +46,7 @@ export default function AdminProductsPage() {
           <Table head={["Nomi", "Narx", "Zaxira", "Holat"]}>
             {data.items.map((p) => (
               <tr key={p.id}>
-                <td className="px-3 py-2"><Link href={`/admin/products/${p.id}`} className="font-semibold text-block-blue hover:underline">{p.title}</Link></td>
+                <td className="px-3 py-2"><Link href={`/admin/products/${p.id}`} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">{p.title}</Link></td>
                 <td className="px-3 py-2">{formatSum(p.price)}</td>
                 <td className={`px-3 py-2 ${p.stock_quantity === 0 ? "font-semibold text-block-red" : ""}`}>{p.stock_quantity ?? "—"}</td>
                 <td className="px-3 py-2">{p.is_active ? "Sotuvda" : "Yashirilgan"}</td>

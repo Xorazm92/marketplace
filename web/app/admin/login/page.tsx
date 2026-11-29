@@ -31,7 +31,7 @@ export default function AdminLoginPage() {
 
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 pt-10">
-      <h1 className="text-4xl font-extrabold">Admin kirishi</h1>
+      <h1 className="text-3xl sm:text-4xl">Admin kirishi</h1>
       <Field label="Telefon raqam">
         <input className={inputStyles} value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="username" required />
       </Field>

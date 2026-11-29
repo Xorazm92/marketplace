@@ -18,7 +18,7 @@ export default function EditProductPage() {
   if (!product) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   return (
     <div className="space-y-4">
-      <h1 className="text-4xl font-extrabold">{product.title}</h1>
+      <h1 className="text-3xl sm:text-4xl">{product.title}</h1>
       <ProductForm product={product} />
     </div>
   );
