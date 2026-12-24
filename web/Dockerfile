@@ -8,6 +8,9 @@ COPY . .
 # Ulashish rasmlari uchun toʻliq manzil (app/layout.tsx metadataBase). docker-compose.prod.yml beradi.
 ARG SITE_URL
 ENV SITE_URL=$SITE_URL
+# Footer'dagi telefon statik sahifalarga build paytida yoziladi.
+ARG SUPPORT_PHONE
+ENV SUPPORT_PHONE=$SUPPORT_PHONE
 # public/ hozircha repoda yo'q (git bo'sh papkani saqlamaydi); usiz quyidagi
 # `COPY --from=build /app/public` butun build'ni yiqitadi.
 RUN mkdir -p public && npm run build

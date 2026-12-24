@@ -3,6 +3,7 @@ import { Onest, Source_Serif_4 } from "next/font/google";
 import { SessionProvider } from "@/components/session";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { supportPhone } from "@/lib/site";
 import "./globals.css";
 
 // Sarlavhalar — serif (Source Serif 4), matn — grotesk (Onest). Ikkalasi ham oʻzbekcha ʻ va ʼ ni qamraydi.
@@ -32,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SessionProvider>
           <SiteHeader />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-6 sm:px-6">{children}</main>
-          <SiteFooter />
+          <SiteFooter phone={supportPhone} />
         </SessionProvider>
       </body>
     </html>

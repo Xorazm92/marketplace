@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import type { User } from "@/lib/types";
 import { useSession } from "@/components/session";
@@ -31,13 +31,23 @@ function LoginForm() {
     }
   };
 
-  const sendCode = async (event: React.FormEvent) => {
-    event.preventDefault();
+  // Server bitta raqamga daqiqasiga bitta kod yuboradi (OtpService) — tugma shu vaqtda oʻchiq turadi.
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+
+  const sendCode = async (event?: React.FormEvent) => {
+    event?.preventDefault();
     setBusy(true);
     setError("");
     try {
       await api("/auth/otp/send", { body: { phone_number: phone } });
       setStep("code");
+      setCode("");
+      setWait(60);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -87,6 +97,9 @@ function LoginForm() {
           </Field>
           <ErrorNote>{error}</ErrorNote>
           <Button type="submit" disabled={busy || code.length !== 6} className="w-full">{busy ? "Tekshirilmoqda" : "Kirish"}</Button>
+          <button type="button" disabled={busy || wait > 0} onClick={() => sendCode()} className="w-full text-center text-sm font-semibold underline underline-offset-4 disabled:text-ink-soft disabled:no-underline">
+            {wait > 0 ? `Kod kelmadimi? ${wait} soniyadan keyin qayta yuborish mumkin` : "Kodni qayta yuborish"}
+          </button>
         </form>
       )}
     </div>

@@ -39,6 +39,12 @@ export class ProductsController {
     return this.products.listPublic(query);
   }
 
+  // `:idOrSlug` dan oldin turishi shart. Mahsulot slug'i har doim tasodifiy qo'shimcha bilan tugaydi — to'qnashmaydi.
+  @Get('sitemap')
+  sitemap() {
+    return this.products.publicSlugs();
+  }
+
   @Get(':idOrSlug')
   findOne(@Param('idOrSlug') idOrSlug: string) {
     return this.products.findPublic(idOrSlug);

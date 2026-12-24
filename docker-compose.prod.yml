@@ -44,9 +44,13 @@ services:
       context: ./web
       args:
         SITE_URL: https://${DOMAIN}
+        SUPPORT_PHONE: ${SUPPORT_PHONE:-}
     restart: unless-stopped
     environment:
       API_URL: http://backend:4000
+      # sitemap.xml va soʻrovda chiziladigan sahifalar bularni ishga tushganda oʻqiydi (build arg yetmaydi).
+      SITE_URL: https://${DOMAIN}
+      SUPPORT_PHONE: ${SUPPORT_PHONE:-}
       # nginx X-Forwarded-For ga haqiqiy mijoz IP'sini qo'shadi; nginx'siz rejimda bu yoqilmaydi (web/lib/proxy.ts).
       TRUST_PROXY_HEADERS: "true"
     depends_on: [backend]

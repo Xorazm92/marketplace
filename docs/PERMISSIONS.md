@@ -21,6 +21,8 @@ jadval o'zgarsa, test ham o'zgarishi shart.
 | Mahsulot yaratish / o'chirish | `POST /admin/products`, `DELETE /admin/products/:id` | ✅ | ✅ | ❌ |
 | Zaxira | `PUT /admin/products/:id/stock` | ✅ | ✅ | ❌ |
 | Bo'lim, brend, viloyat, tuman | `POST`/`PATCH`/`PUT`/`DELETE` `/category`, `/brand`, `/region`, `/district` | ✅ | ✅ | ❌ |
+| Barcha boʻlimlar (yashirilganlari bilan) | `GET /category/admin/all` | ✅ | ✅ | ❌ |
+| Sharhlar roʻyxati, oʻchirish | `GET /admin/reviews`, `DELETE /admin/reviews/:id` | ✅ | ✅ | ❌ |
 | Adminlarni boshqarish | `/admin/admins` | ✅ | ❌ | ❌ |
 
 Asos: moderator — kontent xodimi. Pul (narx, buyurtma holati, tushum), zaxira va shaxsiy

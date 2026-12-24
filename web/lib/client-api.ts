@@ -58,6 +58,10 @@ async function refresh(kind: SessionKind, staleAccess: string): Promise<boolean>
       throw new ApiError("Server vaqtincha javob bermayapti, birozdan keyin qayta urinib koʻring", res.status);
     }
     if (!res.ok) {
+      // Boshqa oyna yozgan localStorage bu oynaga navbat boʻshaganidan biroz keyin yetib kelishi mumkin:
+      // unda eski token yuborilgan boʻladi. Yangi sessiya oʻchirilmaydi, u bilan davom etiladi.
+      const current = getTokens(kind);
+      if (current && current.refresh_token !== tokens.refresh_token) return true;
       setTokens(kind, null);
       return false;
     }

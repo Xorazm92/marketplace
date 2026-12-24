@@ -26,6 +26,14 @@ export class CategoryService {
     });
   }
 
+  // Admin uchun: yashirilganlari ham (aks holda yashirilgan bo'limni qaytarib bo'lmasdi) va mahsulot soni.
+  async findAllAdmin() {
+    return await this.prisma.category.findMany({
+      orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+      include: { _count: { select: { products: { where: { is_deleted: false } } } } },
+    });
+  }
+
   async findOne(id: number) {
     return this.withProducts({ id });
   }

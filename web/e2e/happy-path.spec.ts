@@ -153,7 +153,7 @@ test("mobil (375px): xaridor sahifalarida gorizontal scroll yoʻq", async ({ pag
   await page.getByRole("button", { name: "Kirish" }).click();
   await expect(page.getByRole("link", { name: "Profil" })).toBeVisible();
 
-  for (const path of ["/", "/catalog", "/catalog?age_months=48", "/p/demo-3", "/cart", "/checkout", "/orders", "/profile", "/login"]) {
+  for (const path of ["/", "/catalog", "/catalog?age_months=48", "/p/demo-3", "/cart", "/checkout", "/orders", "/profile", "/login", "/delivery", "/privacy"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

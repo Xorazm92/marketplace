@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AGE_GROUPS } from "@/components/age-picker";
 import { CategoryTiles } from "@/components/category-tiles";
+import { Pagination } from "@/components/pagination";
 import { ProductGrid } from "@/components/product-card";
 import { Empty } from "@/components/ui";
 import { serverApi } from "@/lib/server-api";
@@ -14,15 +15,25 @@ const SORTS = [
   { value: "price_desc", label: "Qimmatroq" },
   { value: "popular", label: "Ommabop" },
 ];
-const ALLOWED = ["q", "category", "sort", "min_price", "max_price", "age_months", "page"];
+// Manzil qatorini xaridor qoʻlda oʻzgartirishi yoki eski havola kelishi mumkin. Yaroqsiz qiymat tashlab
+// yuboriladi: aks holda API 400 qaytarib, katalog oʻrniga "Sahifa yuklanmadi" chiqardi.
+const ALLOWED: Record<string, RegExp> = {
+  q: /./,
+  category: /^[a-z0-9-]+$/,
+  sort: /^(newest|price_asc|price_desc|popular)$/,
+  min_price: /^\d{1,9}$/,
+  max_price: /^\d{1,9}$/,
+  age_months: /^\d{1,3}$/,
+  page: /^[1-9]\d{0,5}$/,
+};
 const pill = "inline-flex shrink-0 items-center rounded-full border px-4 py-2 text-sm font-semibold transition";
 
 export default async function CatalogPage(props: PageProps<"/catalog">) {
   const raw = await props.searchParams;
   const params = new URLSearchParams();
-  for (const key of ALLOWED) {
+  for (const [key, valid] of Object.entries(ALLOWED)) {
     const value = raw[key];
-    if (typeof value === "string" && value) params.set(key, value);
+    if (typeof value === "string" && valid.test(value)) params.set(key, value.slice(0, 100));
   }
   params.set("limit", "24");
 
@@ -102,20 +113,7 @@ export default async function CatalogPage(props: PageProps<"/catalog">) {
         </Empty>
       )}
 
-      {result.pages > 1 && (
-        <nav className="flex justify-center gap-2" aria-label="Sahifalar">
-          {Array.from({ length: result.pages }, (_, i) => i + 1).map((page) => (
-            <Link
-              key={page}
-              href={pageHref(page)}
-              aria-current={page === result.page ? "page" : undefined}
-              className={`grid h-11 min-w-11 place-items-center rounded-full px-3 font-semibold ${page === result.page ? "bg-ink text-white" : "hover:bg-paper"}`}
-            >
-              {page}
-            </Link>
-          ))}
-        </nav>
-      )}
+      <Pagination page={result.page} pages={result.pages} href={pageHref} />
     </div>
   );
 }

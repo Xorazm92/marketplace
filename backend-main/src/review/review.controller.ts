@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { AdminGuard } from '../guards/admin.guard';
 import { UserGuard } from '../guards/user.guard';
 import { GetCurrentUserId } from '../decorators/get-current-user-id.decorator';
 import { ReviewService } from './review.service';
@@ -68,5 +69,25 @@ export class ReviewController {
   @UseGuards(UserGuard)
   remove(@GetCurrentUserId() userId: number, @Param('id', ParseIntPipe) id: number) {
     return this.reviews.remove(userId, id);
+  }
+}
+
+// Haqoratli yoki shaxsiy ma'lumotli sharhni do'kon olib tashlay olishi kerak. Matn va bahoni admin
+// o'zgartirmaydi: sharh — xaridorning so'zi. Moderatorga yopiq: ro'yxatda xaridor telefoni bor.
+@ApiTags('Admin reviews')
+@ApiBearerAuth()
+@Controller('admin/reviews')
+@UseGuards(AdminGuard)
+export class AdminReviewController {
+  constructor(private readonly reviews: ReviewService) {}
+
+  @Get()
+  list(@Query() query: PageQuery) {
+    return this.reviews.listAdmin(query.page, query.limit);
+  }
+
+  @Delete(':id')
+  remove(@Param('id', ParseIntPipe) id: number) {
+    return this.reviews.removeAdmin(id);
   }
 }

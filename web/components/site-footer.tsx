@@ -4,14 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "./logo";
 
-// Faqat mavjud sahifalarga havola: "Biz haqimizda", "Yetkazish shartlari" kabi sahifalar yoʻq —
-// ular paydo boʻlganda qoʻshiladi (boʻsh havola xaridorni aldaydi).
+// Faqat mavjud sahifalarga havola: "Biz haqimizda" kabi sahifa yoʻq — paydo boʻlganda qoʻshiladi
+// (boʻsh havola xaridorni aldaydi).
 const COLUMNS = [
   { title: "Doʻkon", links: [["Barcha mahsulotlar", "/catalog"], ["Yangi kelganlar", "/catalog?sort=newest"], ["Ommabop", "/catalog?sort=popular"], ["Arzonroqdan", "/catalog?sort=price_asc"]] },
   { title: "Hisobim", links: [["Buyurtmalarim", "/orders"], ["Sevimlilar", "/favorites"], ["Savat", "/cart"], ["Profil", "/profile"]] },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ phone }: { phone: string | null }) {
   // Admin panelning oʻz menyusi bor — doʻkon footeri u yerda kerak emas.
   if (usePathname().startsWith("/admin")) return null;
   return (
@@ -37,9 +37,13 @@ export function SiteFooter() {
           </nav>
         ))}
         <div>
-          <h2 className="mb-3 text-base font-semibold">Toʻlov</h2>
-          <p className="text-sm text-white/80">Payme, Click yoki yetkazganda naqd.</p>
-          <p className="mt-4 text-sm text-white/80">Savollar: +998 71 000 00 00</p>
+          <h2 className="mb-3 text-base font-semibold">Yordam</h2>
+          <ul className="space-y-2 text-sm text-white/80">
+            <li><Link href="/delivery" className="hover:text-white hover:underline">Yetkazish va toʻlov</Link></li>
+            <li><Link href="/privacy" className="hover:text-white hover:underline">Maxfiylik</Link></li>
+            {phone && <li><Link href="/contacts" className="hover:text-white hover:underline">Aloqa</Link></li>}
+          </ul>
+          {phone && <p className="mt-4 text-sm text-white/80">Savollar: {phone}</p>}
         </div>
       </div>
       <div className="border-t border-white/15">

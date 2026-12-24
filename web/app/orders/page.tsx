@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import { formatDate, formatSum } from "@/lib/format";
 import type { Order, Page } from "@/lib/types";
+import { Pager } from "@/components/admin/table";
 import { StatusBadge } from "@/components/order-status";
 import { RequireUser } from "@/components/require-user";
 import { ButtonLink, Empty, ErrorNote, Spinner } from "@/components/ui";
@@ -12,9 +13,10 @@ import { ButtonLink, Empty, ErrorNote, Spinner } from "@/components/ui";
 function Orders() {
   const [data, setData] = useState<Page<Order> | null>(null);
   const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
   useEffect(() => {
-    api<Page<Order>>("/orders?limit=50").then(setData).catch((e) => setError(errorText(e)));
-  }, []);
+    api<Page<Order>>(`/orders?limit=20&page=${page}`).then(setData).catch((e) => setError(errorText(e)));
+  }, [page]);
 
   if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   if (!data.items.length) {
@@ -25,6 +27,8 @@ function Orders() {
     );
   }
   return (
+    <div className="space-y-4">
+    <ErrorNote>{error}</ErrorNote>
     <ul className="space-y-3">
       {data.items.map((order) => (
         <li key={order.id}>
@@ -41,6 +45,8 @@ function Orders() {
         </li>
       ))}
     </ul>
+    <Pager page={data.page} pages={data.pages} onPage={setPage} />
+    </div>
   );
 }
 

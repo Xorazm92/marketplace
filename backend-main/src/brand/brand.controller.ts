@@ -53,11 +53,8 @@ export class BrandController {
   @UseInterceptors(FileInterceptor("image", multerOptions))
   create(
     @Body() createBrandDto: CreateBrandDto,
-    @UploadedFile() image: Express.Multer.File
+    @UploadedFile() image?: Express.Multer.File
   ) {
-    if (!image) {
-      throw new BadRequestException("Image must be uploaded");
-    }
     return this.brandService.create(createBrandDto, image);
   }
 

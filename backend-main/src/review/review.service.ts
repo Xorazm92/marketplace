@@ -77,6 +77,24 @@ export class ReviewService {
     return { success: true };
   }
 
+  async listAdmin(page = 1, limit = 30) {
+    const [items, total] = await Promise.all([
+      this.prisma.review.findMany({
+        select: { ...REVIEW_SELECT, user: { select: { first_name: true, phone_number: true } }, product: { select: { id: true, title: true } } },
+        orderBy: { id: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.review.count(),
+    ]);
+    return { items, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
+  async removeAdmin(id: number) {
+    await this.prisma.review.delete({ where: { id } });
+    return { success: true };
+  }
+
   mine(userId: number) {
     return this.prisma.review.findMany({
       where: { user_id: userId },

@@ -39,15 +39,9 @@ export class BrandService {
       );
     }
 
-    const data: any = {
-      ...createBrandDto,
-    };
-    if (image) {
-      data.logo = image.filename;
-    }
-
+    // Logo ixtiyoriy: saytda brendning faqat nomi chiqadi. Ustun NOT NULL, shuning uchun bo'sh satr.
     return this.prismaService.brand.create({
-      data,
+      data: { name: createBrandDto.name, logo: image?.filename ?? '' },
     });
   }
 

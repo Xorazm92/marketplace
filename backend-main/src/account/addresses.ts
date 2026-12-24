@@ -83,7 +83,8 @@ export class AddressesService {
     const data = await this.clean(dto);
     return this.prisma.$transaction(async (tx) => {
       if (dto.is_main) await tx.address.updateMany({ where: { user_id: userId }, data: { is_main: false } });
-      return tx.address.update({ where: { id }, data, select: ADDRESS_SELECT });
+      // clean() is_main'ni olib tashlaydi: bu yerda qaytarilmasa, xaridor umuman asosiy manzilsiz qolardi.
+      return tx.address.update({ where: { id }, data: { ...data, ...(dto.is_main ? { is_main: true } : {}) }, select: ADDRESS_SELECT });
     });
   }
 

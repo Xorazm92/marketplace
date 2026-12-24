@@ -8,10 +8,16 @@ import { Button, ErrorNote, Field, inputStyles } from "./ui";
 type Region = { id: number; name: string };
 type District = { id: number; name: string; region_id: number };
 
-export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Address) => void; onCancel?: () => void }) {
+export function AddressForm({ address: current, onSaved, onCancel }: { address?: Address; onSaved: (address: Address) => void; onCancel?: () => void }) {
   const [regions, setRegions] = useState<Region[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
-  const [form, setForm] = useState({ name: "Uy", region_id: "", district_id: "", address: "", phone_number: "" });
+  const [form, setForm] = useState({
+    name: current?.name ?? "Uy",
+    region_id: current?.region ? String(current.region.id) : "",
+    district_id: current?.district ? String(current.district.id) : "",
+    address: current?.address ?? "",
+    phone_number: current?.phone_number ?? "",
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,13 +35,17 @@ export function AddressForm({ onSaved, onCancel }: { onSaved: (address: Address)
     setBusy(true);
     setError("");
     try {
-      const address = await api<Address>("/addresses", {
+      // Tahrirda boʻsh maydon `null` bilan yuboriladi: PATCH yuborilmagan maydonni oʻzgartirmaydi va
+      // viloyat almashganda eski viloyatning tumani manzilda qolib ketardi.
+      const blank = current ? null : undefined;
+      const address = await api<Address>(current ? `/addresses/${current.id}` : "/addresses", {
+        method: current ? "PATCH" : "POST",
         body: {
           name: form.name,
           region_id: Number(form.region_id),
-          district_id: form.district_id ? Number(form.district_id) : undefined,
+          district_id: form.district_id ? Number(form.district_id) : blank,
           address: form.address,
-          phone_number: form.phone_number || undefined,
+          phone_number: form.phone_number || blank,
         },
       });
       onSaved(address);
