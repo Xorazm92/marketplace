@@ -33,6 +33,17 @@ API_URL=http://localhost:4000 npm run dev    # http://localhost:3000, admin: /ad
 
 Dev rejimda SMS yuborilmaydi — kirish kodi backend log'ida `[DEV SMS]` qatorida chiqadi.
 
+## Mahsulotlarni ommaviy kiritish
+
+```bash
+cd backend-main && npm run build
+node ../scripts/import-catalog.mjs katalog.json rasmlar/            # faqat tekshiradi
+node ../scripts/import-catalog.mjs katalog.json rasmlar/ --commit   # lokal bazaga yozadi
+```
+
+Katalog shakli skript boshida yozilgan. Qayta yurgizish xavfsiz: SKU'si va rasmi bor mahsulotga tegilmaydi.
+Katalog va rasmlar repoga qo'shilmaydi.
+
 ## Testlar
 
 ```bash
