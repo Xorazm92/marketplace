@@ -63,6 +63,16 @@ describe('auth va katalog (e2e)', () => {
     });
   });
 
+  it('ochiq brend endpoint\'lari mahsulotlarni (ayniqsa yashirilganini) chiqarmaydi', async () => {
+    const { product } = await seedCatalog(t);
+    const brand = await t.prisma.brand.create({ data: { name: 'LEGO', logo: 'lego.png' } });
+    await t.prisma.product.update({ where: { id: product.id }, data: { brand_id: brand.id, is_active: false, sku: 'ICHKI-1' } });
+    const list = await t.http().get('/api/v1/brand').expect(200);
+    const one = await t.http().get(`/api/v1/brand/${brand.id}`).expect(200);
+    expect(list.body).toEqual([expect.objectContaining({ id: brand.id, name: 'LEGO' })]);
+    expect(JSON.stringify([list.body, one.body])).not.toContain('ICHKI-1');
+  });
+
   describe('token turlari aralashmaydi', () => {
     it('user tokeni admin route\'ga, admin tokeni user route\'ga o\'tmaydi', async () => {
       const user = await loginUser(t);

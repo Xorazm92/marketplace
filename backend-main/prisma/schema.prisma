@@ -459,7 +459,7 @@ model OrderPayment {
   payment_method   String // PAYME | CLICK | UZUM | CASH
   transaction_id   String?
   status           PaymentStatus @default(PENDING)
-  provider_state   Int? // Payme: 1, 2, -1, -2; Click: 0 prepare, 1 complete, -1 cancel
+  provider_state   Int? // Payme: 1, 2, -1, -2; Click: 0 prepare, 1 complete, -1 cancel, -2 qaytarilgan (qo'lda)
   provider_time    BigInt? // Payme CreateTransaction `time` (ms)
   performed_at     DateTime?
   cancelled_at     DateTime?

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, API, adminToken, bearer, signInAdmin } from "./helpers";
+import { ADMIN, API, adminToken, bearer, signInAdmin, signInUser } from "./helpers";
 
 test("admin: ixtiyoriy maydon boʻshatiladi; zaxira faqat koʻrilgan qiymat oʻzgarmagan boʻlsa yoziladi", async ({ page, request }) => {
   const admin = await signInAdmin(page, request);
@@ -38,6 +38,33 @@ test("admin: ixtiyoriy maydon boʻshatiladi; zaxira faqat koʻrilgan qiymat oʻz
   await expect(page.getByLabel("Zaxira soni")).toHaveValue("20");
   const after = await (await request.get(`${API}/admin/products/${productId}`, { headers: bearer(admin) })).json();
   expect(after.stock_quantity).toBe(20);
+});
+
+test("admin: yoʻlda rad etilgan naqd buyurtma paneldan yopiladi va zaxira qaytadi", async ({ page, request }) => {
+  const customer = bearer(await signInUser(page, request, "+998941110013", "Olmadi"));
+  const admin = await signInAdmin(page, request);
+  const product = await (await request.get(`${API}/products/demo-4`)).json();
+  const stock = async () => (await (await request.get(`${API}/admin/products/${product.id}`, { headers: bearer(admin) })).json()).stock_quantity as number;
+  const before = await stock();
+
+  const [region] = await (await request.get(`${API}/region`)).json();
+  const address = await (await request.post(`${API}/addresses`, { headers: customer, data: { name: "Uy", region_id: region.id, address: "Chilonzor 1" } })).json();
+  const created = await request.post(`${API}/orders`, { headers: customer, data: { items: [{ product_id: product.id, quantity: 1 }], address_id: address.id, payment_method: "CASH" } });
+  expect(created.status(), await created.text()).toBe(201);
+  const order = await created.json();
+  for (const status of ["CONFIRMED", "SHIPPED"]) {
+    expect((await request.patch(`${API}/admin/orders/${order.id}/status`, { headers: bearer(admin), data: { status } })).status()).toBe(200);
+  }
+  expect(await stock()).toBe(before - 1);
+
+  await page.goto(`/admin/orders/${order.id}`);
+  page.once("dialog", (dialog) => {
+    expect(dialog.message()).toContain("omborga qaytdimi");
+    return dialog.accept();
+  });
+  await page.getByRole("button", { name: "Bekor qilindi" }).click();
+  await expect(page.getByText("Bu buyurtma yakunlangan.")).toBeVisible();
+  expect(await stock()).toBe(before);
 });
 
 test("moderator: faqat mahsulot kontenti; buyurtma, xaridor va narx yopiq", async ({ page, request }) => {

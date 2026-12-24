@@ -1,4 +1,4 @@
-import { CLICK_SERVICE, clickSign, createAddress, createTestApp, loginUser, paymeAuth, resetDatabase, seedCatalog, TestApp } from './harness';
+import { CLICK_SERVICE, clickSign, createAddress, createTestApp, loginAdmin, loginUser, paymeAuth, resetDatabase, seedCatalog, TestApp } from './harness';
 
 describe("to'lovlar (e2e)", () => {
   let t: TestApp;
@@ -297,6 +297,96 @@ describe("to'lovlar (e2e)", () => {
       expect(failed.body.error).toBe(-9);
       const fresh = await t.prisma.order.findUniqueOrThrow({ where: { id: order.id } });
       expect(fresh).toEqual(expect.objectContaining({ status: 'PENDING', payment_status: 'PENDING' }));
+    });
+
+    // Click SHOP API qaytarilgan pul haqida xabar bermaydi: super admin kabinetda qaytargach, shu yerda belgilaydi.
+    describe("pul qaytarilganini belgilash (faqat super admin)", () => {
+      async function paidOrder() {
+        const { order, user } = await placeOrder('CLICK', 5);
+        const prep = await prepare(base(order.id));
+        const done = base(order.id, { action: 1, merchant_prepare_id: prep.body.merchant_prepare_id });
+        expect((await complete(done)).body.error).toBe(0);
+        return { id: order.id as number, user, done };
+      }
+      const refund = (id: number, token: string, body: object = { note: 'Click qaytarish 778899' }) =>
+        t.http().post(`/api/v1/admin/orders/${id}/click-refund`).set('Authorization', `Bearer ${token}`).send(body);
+      const move = (id: number, token: string, status: string) =>
+        t.http().patch(`/api/v1/admin/orders/${id}/status`).set('Authorization', `Bearer ${token}`).send({ status });
+      const state = async (id: number) => {
+        const order = await t.prisma.order.findUniqueOrThrow({ where: { id }, include: { payments: true } });
+        return [order.status, order.payment_status, order.payments[0].status, (await t.prisma.inventory.findFirstOrThrow()).stock_quantity];
+      };
+
+      it('buyurtma yopiladi, zaxira bir marta qaytadi, kim belgilagani tarixda qoladi', async () => {
+        const { id, user, done } = await paidOrder();
+        const root = await loginAdmin(t);
+        const admin = await t.prisma.admin.findFirstOrThrow();
+        expect(await state(id)).toEqual(['CONFIRMED', 'PAID', 'PAID', 4]);
+
+        const res = await refund(id, root).expect(201);
+        expect(res.body).toEqual(expect.objectContaining({ status: 'CANCELLED', payment_status: 'REFUNDED', cancel_reason: 'Click orqali pul qaytarildi' }));
+        const audit = res.body.tracking.at(-1).description;
+        expect(audit).toContain(`#${admin.id}`);
+        expect(audit).toContain('Click qaytarish 778899');
+        expect(await state(id)).toEqual(['CANCELLED', 'REFUNDED', 'REFUNDED', 5]);
+
+        await refund(id, root).expect(400);
+        // Click eski Complete'ni qayta yuborsa ham buyurtma "tirilmaydi".
+        expect((await complete(done)).body.error).toBe(-9);
+        expect(await state(id)).toEqual(['CANCELLED', 'REFUNDED', 'REFUNDED', 5]);
+
+        // Tushum hisobidan chiqadi; xaridor sababni ko'radi, xodim va ichki izohni — yo'q.
+        const dashboard = await t.http().get('/api/v1/admin/dashboard').set('Authorization', `Bearer ${root}`).expect(200);
+        expect([dashboard.body.revenue_total, dashboard.body.paid_orders_total]).toEqual([0, 0]);
+        const mine = await t.http().get(`/api/v1/orders/${id}`).set('Authorization', `Bearer ${user.access_token}`).expect(200);
+        expect(JSON.stringify(mine.body)).not.toContain('778899');
+      });
+
+      it('ADMIN, MODERATOR va xaridor belgilay olmaydi; izoh majburiy', async () => {
+        const { id, user } = await paidOrder();
+        await refund(id, await loginAdmin(t, 'ADMIN', '+998909990002')).expect(403);
+        await refund(id, await loginAdmin(t, 'MODERATOR', '+998909990003')).expect(403);
+        await refund(id, user.access_token).expect(401);
+        const root = await loginAdmin(t);
+        for (const body of [{}, { note: '' }, { note: '     ' }]) await refund(id, root, body).expect(400);
+        expect(await state(id)).toEqual(['CONFIRMED', 'PAID', 'PAID', 4]);
+      });
+
+      it("yo'ldagi buyurtma belgilanadi, yetkazilgani esa yo'q", async () => {
+        const { id } = await paidOrder();
+        const root = await loginAdmin(t);
+        await move(id, root, 'SHIPPED').expect(200);
+        await t.prisma.order.update({ where: { id }, data: { status: 'DELIVERED' } });
+        await refund(id, root).expect(400);
+        expect(await state(id)).toEqual(['DELIVERED', 'PAID', 'PAID', 4]);
+        await t.prisma.order.update({ where: { id }, data: { status: 'SHIPPED' } });
+        await refund(id, root).expect(201);
+        expect(await state(id)).toEqual(['CANCELLED', 'REFUNDED', 'REFUNDED', 5]);
+      });
+
+      it("to'lanmagan Click buyurtmasi va Payme buyurtmasi bu yo'l bilan yopilmaydi", async () => {
+        const root = await loginAdmin(t);
+        const { order } = await placeOrder('CLICK');
+        await refund(order.id, root).expect(400);
+        await t.prisma.order.update({ where: { id: order.id }, data: { payment_method: 'PAYME', payment_status: 'PAID', status: 'CONFIRMED' } });
+        await refund(order.id, root).expect(400);
+        await refund(999999, root).expect(404);
+        expect((await t.prisma.order.findUniqueOrThrow({ where: { id: order.id } })).payment_status).toBe('PAID');
+      });
+
+      it("parallel belgilash va jo'natish: zaxira ko'pi bilan bir marta qaytadi", async () => {
+        for (let round = 0; round < 5; round++) {
+          await resetDatabase(t.prisma);
+          t.sent.length = 0;
+          const { id } = await paidOrder();
+          const root = await loginAdmin(t);
+          const [first, second, shipped] = await Promise.all([refund(id, root), refund(id, root), move(id, root, 'SHIPPED')]);
+          const marked = [first, second].filter((r) => r.status === 201).length;
+          expect(marked).toBeLessThanOrEqual(1);
+          expect([first, second, shipped].every((r) => [200, 201, 400, 409].includes(r.status))).toBe(true);
+          expect(await state(id)).toEqual(marked ? ['CANCELLED', 'REFUNDED', 'REFUNDED', 5] : ['SHIPPED', 'PAID', 'PAID', 4]);
+        }
+      });
     });
   });
 });

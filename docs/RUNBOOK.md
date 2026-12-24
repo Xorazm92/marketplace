@@ -27,7 +27,7 @@ Belgilar: **[T]** — bu xatti-harakat 2026-11-27 da lokal stekda yoki testda ku
 | Ko'rinish | Ma'nosi | Harakat |
 |---|---|---|
 | `order_payment` qatori yo'q, logda so'rov yo'q | provayder bizga yetib kelmagan | kabinetdagi callback manzilini, `/health`ni, nginx logini tekshiring. Payme o'zi qayta yuboradi **[S]** |
-| Payme `provider_state = 1`, uzoq vaqt | xaridor to'lovni yakunlamagan | kutish: Payme 12 soatda bekor qiladi; shungacha buyurtma muddati o'tmaydi **[T]** |
+| Payme `provider_state = 1`, uzoq vaqt | xaridor to'lovni yakunlamagan | kutish: tranzaksiya 12 soat amal qiladi, shungacha buyurtma muddati o'tmaydi. 12 soatdan keyin (buyurtma 24 soatdan eski bo'lsa) u Payme'ning bekor qilishini kutmasdan yopiladi va zaxira qaytadi **[T]** |
 | logda `"code":-31008`, buyurtma `CANCELLED` | to'lov bekor qilingan buyurtmaga kelgan — biz rad etdik **[T]** | pulni **provayder** qaytaradi. Kabinetda tranzaksiya bekor bo'lganini tekshiring; xaridorga yangi buyurtma berishni ayting |
 | Click `"error":-9` | xuddi shu, Click uchun **[T]** | xuddi shu |
 | logda `"code":-32504` yoki `"error":-1` | kalit/imzo mos emas | `.env.prod` dagi kalit kabinetdagi bilan bir xilmi; o'zgartirilgan bo'lsa `$C up -d backend` |
@@ -37,6 +37,13 @@ Belgilar: **[T]** — bu xatti-harakat 2026-11-27 da lokal stekda yoki testda ku
 4. To'langan buyurtmani bekor qilish kerak bo'lsa: avval pulni provayder kabinetidan qaytaring —
    Payme `CancelTransaction` yuboradi va buyurtma o'zi bekor bo'ladi, zaxira qaytadi **[T]**.
    Yo'lga chiqqan (`SHIPPED`/`DELIVERED`) buyurtmada bu rad etiladi (`-31007`) **[T]**.
+   **Click bunday qilmaydi:** SHOP API'da faqat Prepare va Complete bor, kabinetdan qaytarilgan pul haqida
+   bizga xabar kelmaydi. Tartib: (1) pulni Click kabinetidan qaytaring; (2) `SUPER_ADMIN` buyurtma sahifasida
+   qaytarish raqamini yozib "Pul qaytarildi" ni bosadi — buyurtma bekor bo'ladi, zaxira qaytadi, kim
+   belgilagani tarixda qoladi **[T]**. Tugma pul yubormaydi: (1) qilinmagan bo'lsa bosmang. Oyda bir marta
+   `L | grep click_refund_marked` ni kabinetdagi qaytarishlar bilan solishtiring.
+5. Xaridor naqd buyurtmani eshikda olmadi: tovar omborga qaytgach, admin panelda "Yo'lda" holatidan
+   "Bekor qilindi" ni bosing — zaxira qaytadi, to'lov yozilmaydi **[T]**.
 
 ## 2. Baza ishlamayapti yoki disk to'ldi
 

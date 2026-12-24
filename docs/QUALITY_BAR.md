@@ -10,6 +10,9 @@ tayyorgarligi). Quyidagi "✅" lar o'sha kuni lokal mashinada `scripts/verify-al
 stekida ishga tushirilgan tekshiruvlar bilan tasdiqlangan: backend unit 37, e2e 71 (3 marta
 ketma-ket), Playwright 12, drift 0. Topilib yopilgan nuqsonlar — §9. Tekshirilmaganlar — §8.
 
+Qayta tekshiruv — 2026-12-24 (Windows, dockersiz, haqiqiy Postgres 16): backend unit 39, e2e 82, Playwright 19, drift 0.
+Yangi topilmalar — §10. Docker image'lari, compose va `guard-bash` sinovi bu safar ishga tushirilmagan.
+
 ## 1. Xavfsizlik
 
 | # | Chegara | Holat | Faza |
@@ -21,7 +24,7 @@ ketma-ket), Playwright 12, drift 0. Topilib yopilgan nuqsonlar — §9. Tekshiri
 | S5 | Secret'lar uchun fallback yo'q, env Joi bilan tekshiriladi (C5, C9) | ✅ secret'siz server ishga tushmaydi; `.env.example` nusxasi (bo'sh ixtiyoriy kalitlar) bilan ishga tushadi — `environment.config.spec.ts` + haqiqiy `node dist/main` | 0 |
 | S6 | Bitta auth modul, bitta JWT env nomi (H1) | ✅ `identity/`: user OTP + admin parol; `kind` bo'yicha ajratilgan tokenlar; refresh rotatsiyasi (sha256) | 1 |
 | S7 | IDOR: egalik servisda tekshiriladi (H2) | ✅ buyurtma, manzil, checkout — e2e `orders.e2e-spec.ts` | 1 |
-| S10 | Bloklangan xaridor darhol to'xtatiladi; admin rollari ajratilgan | ✅ `UserGuard` holatni har so'rovda tekshiradi; MODERATOR standart holatda taqiq — 31 endpoint × 3 rol (`hardening.e2e-spec.ts`, `docs/PERMISSIONS.md`) | 7 |
+| S10 | Bloklangan xaridor darhol to'xtatiladi; admin rollari ajratilgan | ✅ `UserGuard` holatni har so'rovda tekshiradi; MODERATOR standart holatda taqiq — 32 endpoint × 3 rol (`hardening.e2e-spec.ts`, `docs/PERMISSIONS.md`) | 7 |
 | S12 | Brauzer xavfsizlik sarlavhalari | ✅ web: CSP (`default-src 'self'`, `frame-ancestors 'none'`…), `X-Frame-Options`, `Permissions-Policy`; nginx: HSTS (bitta sarlavha); API: helmet. Playwright: 6 sahifada CSP buzilishi 0. Cookie ishlatilmaydi (token `localStorage`da — M5, CSP bilan cheklangan) | 8 |
 | S13 | Loglarda shaxsiy va maxfiy ma'lumot yo'q | ✅ so'rov satri, token, parol, OTP kodi, to'lov kaliti, to'liq telefon logga tushmaydi — `readiness.e2e-spec.ts`, `global-exception.filter.spec.ts`, `sms.service.spec.ts` | 8 |
 | S11 | Mijoz yuborgan `X-Forwarded-For` cheklovlarni aylanib o'tmaydi | ✅ Next proxy uni faqat `TRUST_PROXY_HEADERS=true` da uzatadi; Playwright: 8 urinishdan ≥3 tasi 429 (ilgari 0) | 7 |
@@ -109,6 +112,10 @@ Kod bilan emas, muhit va qaror bilan bog'liq — shu sababli bu yerda bajarilmag
 9. `deploy.sh`, `backup.sh`, `restore.sh` lokal compose stekda o'tdi; haqiqiy VPS va domen bilan
    staging'da bir marta takrorlash.
 10. Xato kuzatuvi (Sentry yoki boshqa) SDK'sini qo'shish qarori.
+11. ~~Click'da pul qaytarish qarori~~ — hal qilindi (2026-12-24, egasi tasdiqlagan): `SUPER_ADMIN` qo'lda
+    belgilaydi (§10 R29). Click Merchant API orqali avtomatik qaytarish — keyin, qo'shimcha kalit bilan.
+12. Yo'lda (`SHIPPED`) rad etilgan, **Payme bilan to'langan** buyurtma: qaytarish `-31007` bilan rad etiladi,
+    buyurtmani faqat "yetkazildi" qilish mumkin. Qaror kerak: yo'ldagi buyurtmada Payme qaytarishini qabul qilish.
 
 ## 9. 2026-11-27 qayta auditda topilib, yopilgan nuqsonlar
 
@@ -136,3 +143,19 @@ Har biri regressiya testi bilan; poyga testlari eski kodda yiqilishi tekshirilga
 | R18 | P2 | Loglarda so'rov satri (qidiruvdagi telefon) va SMS xatosida to'liq raqam; FK ustunlarida indeks yo'q | yo'l so'rov satrisiz, `maskPhone`; 8 ta indeks | unit; `EXPLAIN ANALYZE` |
 | R19 | P1 | `docker-compose.prod.yml` da `env_file: .env.prod` qattiq yozilgan: `.env.prod.example` bilan ham `config` yiqilardi (CI'dagi docker job ham yiqilardi); skriptlarni staging nusxasida sinab bo'lmasdi | `env_file: ${ENV_FILE:-.env.prod}`; skriptlar `ENV_FILE`/`COMPOSE_OVERRIDE` qabul qiladi (standart o'zgarmagan) | `verify-all.sh` compose config qadami (avval XATO, endi OK) |
 | R20 | P2 | Brauzer yorligʻida Next.js andozasidagi Vercel favicon'i turardi; Apple ikonkasi, ulashish rasmi (og:image) va `metadataBase` yoʻq edi | INBOLA belgisi: `favicon.ico`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`; `SITE_URL` build arg; mahsulot havolasida mahsulot rasmi | Playwright `brand.spec.ts` (eski kodda yiqilgan); image'da `og:image` = `https://<domen>/...` |
+
+## 10. 2026-12-24 qayta tekshiruvda topilib, yopilgan nuqsonlar
+
+Har birining testi tuzatishdan oldingi kodda yiqilishi tekshirilgan.
+
+| # | Daraja | Nuqson | Tuzatish | Test |
+|---|---|---|---|---|
+| R21 | P1 | Access token yangilanayotganda server 502/429 bersa (har deploy), brauzer sessiyani o'chirardi: xaridor chiqib ketar va pullik SMS bilan qayta kirardi. Ikki oyna bir vaqtda yangilasa ham shunday | vaqtinchalik xatoda sessiya saqlanadi; yangilash oynalar orasida navbat bilan (`navigator.locks`) | Playwright `session.spec.ts` |
+| R22 | P1 | Xaridor eshikda olmagan naqd buyurtma abadiy "Yo'lda" qolardi, zaxira qaytmasdi | `SHIPPED → CANCELLED` (faqat to'lanmagan) | `orders.e2e-spec.ts` (poyga bilan), Playwright `admin.spec.ts` |
+| R23 | P2 | Ochiq `GET /brand` va `/brand/:id` butun katalogni, jumladan yashirilgan va o'chirilgan mahsulotlarni ichki maydonlari bilan chiqarardi | brend javobida mahsulot yo'q | `auth-catalog.e2e-spec.ts` |
+| R24 | P2 | Payme `CancelTransaction` yubormasa, 12 soatdan eski ochiq tranzaksiya buyurtma va zaxirani abadiy ushlab turardi | 12 soatdan eskisi kutilmaydi (Perform baribir rad etiladi) | `orders.e2e-spec.ts` |
+| R25 | P2 | Eskiz login/paroli noto'g'ri bo'lsa 503 o'rniga 500 qaytardi va runbook tayanadigan `sms_failed` logi yozilmasdi | qayta urinish xatosi ham bitta joyda ushlanadi | `sms.service.spec.ts` |
+| R26 | P2 | "Bugungi tushum" server vaqti (UTC) bo'yicha: Toshkentda 05:00 da nolga tushardi | `startOfTashkentDay()` | `tashkent-day.spec.ts` |
+| R27 | P3 | `axios`, `semver` va dev paketlarda yangi advisory'lar (dev'da bitta critical) | `npm audit fix` (faqat lockfile) | audit: web 0; backend 4 high — faqat S9a |
+| R28 | P3 | Windows'da Playwright ishga tushmasdi (`$PWD`, `psql` qochirishlari), `.sh` fayllar CRLF bilan tushardi | OS'ga bog'liq bo'lmagan sozlama, `.gitattributes` | shu yurishning o'zi |
+| R29 | P1 | Click bilan to'langan buyurtmani hech kim bekor qila olmasdi: Click SHOP API qaytarilgan pul haqida xabar bermaydi, zaxira band va tushum hisobida qolardi | `POST /admin/orders/:id/click-refund` — faqat `SUPER_ADMIN`, izoh majburiy, kim belgilagani tarixda va logda | `payments.e2e-spec.ts` (5 ta, poyga bilan), Playwright `click-refund.spec.ts` |

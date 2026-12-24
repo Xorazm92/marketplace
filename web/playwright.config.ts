@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { randomBytes } from "crypto";
+import { mkdirSync } from "fs";
+import { dirname, resolve } from "path";
 
 // Butun stek: backend (dist) + frontend (next start), alohida portlar va alohida baza.
 // Oldin: `npm run build` (web) va `npm run build` (backend-main).
@@ -9,10 +11,12 @@ const API_PORT = 4100;
 const WEB_PORT = 5100;
 // test-results/ ni Playwright ishga tushishda tozalaydi — log boshqa joyda turadi.
 export const API_LOG = ".e2e/api.log";
+mkdirSync(dirname(API_LOG), { recursive: true });
 const secret = () => randomBytes(24).toString("hex");
 // Payme kaliti testlarga ham kerak (provayder callbackʼlarini test yuboradi). Konfiguratsiya har
 // worker jarayonida qayta oʻqiladi, shuning uchun kalit bir marta yaratilib env orqali uzatiladi.
 process.env.E2E_PAYME_KEY ??= secret();
+process.env.E2E_CLICK_KEY ??= secret();
 
 export default defineConfig({
   testDir: "e2e",
@@ -30,7 +34,9 @@ export default defineConfig({
       // development: SMS o'rniga kod log'ga yoziladi va test uni shu fayldan o'qiydi.
       // Backend o'z papkasidan ishga tushadi: u `./public/uploads` ni joriy papkada yaratadi va
       // web/ ichida paydo bo'lgan bo'sh `public/` Dockerfile'dagi xatoni lokalda yashirib turgan edi.
-      command: `mkdir -p .e2e && LOG="$PWD/${API_LOG}" && cd ../backend-main && node dist/main > "$LOG" 2>&1`,
+      // Papka va yo'l shu yerda tayyorlanadi: `$PWD`/`mkdir -p` Windows'dagi cmd'da ishlamaydi.
+      command: `node dist/main > "${resolve(API_LOG)}" 2>&1`,
+      cwd: "../backend-main",
       url: `http://localhost:${API_PORT}/health`,
       reuseExistingServer: false,
       env: {
@@ -48,6 +54,10 @@ export default defineConfig({
         PAYME_MERCHANT_ID: "e2e-merchant",
         PAYME_SECRET_KEY: process.env.E2E_PAYME_KEY,
         PAYME_CHECKOUT_URL: `http://localhost:${WEB_PORT}/e2e-payme`,
+        // Click uchun faqat server-server callback'lar sinaladi (uning to'lov manzili kodda qotirilgan).
+        CLICK_SERVICE_ID: "1001",
+        CLICK_MERCHANT_ID: "2002",
+        CLICK_SECRET_KEY: process.env.E2E_CLICK_KEY,
       },
     },
     {

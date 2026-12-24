@@ -52,4 +52,15 @@ describe('SmsService', () => {
     await expect(new SmsService(config(eskiz)).send('+998901234567', 'x')).resolves.toBeUndefined();
     expect(http.post).toHaveBeenCalledTimes(4);
   });
+
+  // Runbook §4 aynan shu yozuvga tayanadi: `sms_failed`, status 401 = Eskiz login/paroli noto'g'ri.
+  it("Eskiz login/paroli noto'g'ri (qayta urinishda ham 401) — 503 va sms_failed logi, xom axios xatosi emas", async () => {
+    const unauthorized = Object.assign(new Error('401'), { isAxiosError: true, response: { status: 401 }, config: { data: '{"password":"maxfiy"}' } });
+    http.isAxiosError.mockReturnValue(true);
+    http.post.mockRejectedValue(unauthorized);
+    await expect(new SmsService(config(eskiz)).send('+998901234567', 'kod 123456')).rejects.toMatchObject({ status: 503 });
+    expect(logged).toContain('"event":"sms_failed"');
+    expect(logged).toContain('"status":401');
+    expect(logged).not.toContain('maxfiy');
+  });
 });

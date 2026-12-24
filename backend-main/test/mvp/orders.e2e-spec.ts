@@ -90,6 +90,49 @@ describe('buyurtmalar (e2e)', () => {
     await move('CANCELLED').expect(400);
   });
 
+  it("yo'lda rad etilgan naqd buyurtma bekor qilinadi: zaxira qaytadi, to'lov yozilmaydi", async () => {
+    const { product, addressId, order } = await setup(5);
+    const created = await order({ items: [{ product_id: product.id, quantity: 2 }], address_id: addressId, payment_method: 'CASH' }).expect(201);
+    const admin = await loginAdmin(t);
+    const move = (status: string, note?: string) =>
+      t.http().patch(`/api/v1/admin/orders/${created.body.id}/status`).set('Authorization', `Bearer ${admin}`).send({ status, note });
+    await move('CONFIRMED').expect(200);
+    await move('SHIPPED').expect(200);
+    const refused = await move('CANCELLED', 'Xaridor olmadi').expect(200);
+    expect(refused.body).toEqual(expect.objectContaining({ status: 'CANCELLED', payment_status: 'PENDING', payments: [], cancel_reason: 'Xaridor olmadi' }));
+    expect((await t.prisma.inventory.findFirst())!.stock_quantity).toBe(5);
+    await move('DELIVERED').expect(400);
+  });
+
+  it('"yetkazildi" va "olmadi" bir vaqtda kelsa: yo pul olingan, yo zaxira qaytgan — ikkalasi emas', async () => {
+    const { product, addressId, order } = await setup(5);
+    const admin = await loginAdmin(t);
+    for (let round = 0; round < 5; round++) {
+      await t.prisma.inventory.updateMany({ data: { stock_quantity: 5 } });
+      const created = await order({ items: [{ product_id: product.id, quantity: 2 }], address_id: addressId, payment_method: 'CASH' }).expect(201);
+      const move = (status: string) =>
+        t.http().patch(`/api/v1/admin/orders/${created.body.id}/status`).set('Authorization', `Bearer ${admin}`).send({ status });
+      await move('CONFIRMED').expect(200);
+      await move('SHIPPED').expect(200);
+      const results = await Promise.all([move('DELIVERED'), move('CANCELLED')]);
+      expect(results.filter((r) => r.status === 200)).toHaveLength(1);
+      const fresh = await t.prisma.order.findUniqueOrThrow({ where: { id: created.body.id }, include: { payments: true } });
+      const stock = (await t.prisma.inventory.findFirst())!.stock_quantity;
+      expect([fresh.status, fresh.payment_status, fresh.payments.length, stock]).toEqual(
+        fresh.status === 'CANCELLED' ? ['CANCELLED', 'PENDING', 0, 5] : ['DELIVERED', 'PAID', 1, 3],
+      );
+    }
+  });
+
+  it("yo'ldagi to'langan onlayn buyurtma bu yo'l bilan bekor qilinmaydi (pul xaridorda qaytmagan)", async () => {
+    const { product, addressId, order } = await setup(5);
+    const created = await order({ items: [{ product_id: product.id, quantity: 1 }], address_id: addressId, payment_method: 'CLICK' }).expect(201);
+    await t.prisma.order.update({ where: { id: created.body.id }, data: { status: 'SHIPPED', payment_status: 'PAID' } });
+    const admin = await loginAdmin(t);
+    await t.http().patch(`/api/v1/admin/orders/${created.body.id}/status`).set('Authorization', `Bearer ${admin}`).send({ status: 'CANCELLED' }).expect(400);
+    expect((await t.prisma.inventory.findFirst())!.stock_quantity).toBe(4);
+  });
+
   it('parallel ikki "yetkazildi" naqd to\'lovni bir marta yozadi', async () => {
     const { product, addressId, order } = await setup();
     const created = await order({ items: [{ product_id: product.id, quantity: 1 }], address_id: addressId, payment_method: 'CASH' }).expect(201);
@@ -160,7 +203,7 @@ describe('buyurtmalar (e2e)', () => {
     expect((await t.prisma.inventory.findFirst())!.stock_quantity).toBe(5);
   });
 
-  it('ochiq to\'lov tranzaksiyasi: Payme kutiladi, Click Prepare faqat yangi bo\'lsa kutiladi', async () => {
+  it('ochiq to\'lov tranzaksiyasi (Payme 12 soat, Click 1 soat) kutiladi, eskirgani buyurtmani ushlab turmaydi', async () => {
     const { product, addressId, order } = await setup(5);
     const place = async (payment_method: string) => {
       const res = await order({ items: [{ product_id: product.id, quantity: 1 }], address_id: addressId, payment_method }).expect(201);
@@ -168,19 +211,24 @@ describe('buyurtmalar (e2e)', () => {
       return res.body.id as number;
     };
     const payme = await place('PAYME');
+    const paymeStale = await place('PAYME');
     const clickFresh = await place('CLICK');
     const clickStale = await place('CLICK');
     const payment = { amount: 115000, status: 'PENDING' as const };
     await t.prisma.orderPayment.create({ data: { ...payment, order_id: payme, payment_method: 'PAYME', transaction_id: 'pm-open', provider_state: 1 } });
+    // Payme CancelTransaction yubormagan: 12 soatdan keyin Perform baribir rad etiladi.
+    await t.prisma.orderPayment.create({
+      data: { ...payment, order_id: paymeStale, payment_method: 'PAYME', transaction_id: 'pm-stale', provider_state: 1, createdAt: new Date(Date.now() - 13 * 3600_000) },
+    });
     await t.prisma.orderPayment.create({ data: { ...payment, order_id: clickFresh, payment_method: 'CLICK', transaction_id: '1', provider_state: 0 } });
     await t.prisma.orderPayment.create({
       data: { ...payment, order_id: clickStale, payment_method: 'CLICK', transaction_id: '2', provider_state: 0, createdAt: new Date(Date.now() - 2 * 3600_000) },
     });
 
     const { OrderService } = await import('../../src/order/order.service');
-    expect(await t.app.get(OrderService).expireUnpaidOrders()).toBe(1);
+    expect(await t.app.get(OrderService).expireUnpaidOrders()).toBe(2);
     const status = async (id: number) => (await t.prisma.order.findUniqueOrThrow({ where: { id } })).status;
-    expect([await status(payme), await status(clickFresh), await status(clickStale)]).toEqual(['PENDING', 'PENDING', 'CANCELLED']);
+    expect([await status(payme), await status(clickFresh), await status(clickStale), await status(paymeStale)]).toEqual(['PENDING', 'PENDING', 'CANCELLED', 'CANCELLED']);
     expect((await t.prisma.inventory.findFirst())!.stock_quantity).toBe(3);
   });
 });

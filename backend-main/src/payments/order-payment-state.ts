@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient;
 
+export const PAYME_TIMEOUT_MS = 12 * 3600_000; // Payme: 12 soatda bajarilmagan tranzaksiya bekor bo'ladi
+
 // Provayderdan pul tushganda buyurtma holati. Faqat hali ochiq (PENDING) va
 // to'lanmagan buyurtma to'langan bo'ladi: shart va yozuv bitta SQL'da, shuning uchun
 // xaridor/admin bekor qilgan (zaxirasi qaytarilgan) buyurtma to'lov bilan "tirilmaydi"
