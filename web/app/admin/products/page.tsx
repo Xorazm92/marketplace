@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { adminApi, useAdmin } from "@/components/admin/admin-session";
 import { Pager, Table } from "@/components/admin/table";
+import { ProductImage } from "@/components/product-card";
 import { ButtonLink, ErrorNote, inputStyles, Spinner } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import { formatSum } from "@/lib/format";
@@ -43,10 +44,15 @@ export default function AdminProductsPage() {
       <ErrorNote>{error}</ErrorNote>
       {!data ? <Spinner /> : (
         <>
-          <Table head={["Nomi", "Narx", "Zaxira", "Holat"]}>
+          <Table head={["", "Nomi", "Boʻlim", "Narx", "Zaxira", "Holat"]}>
             {data.items.map((p) => (
               <tr key={p.id}>
-                <td className="px-3 py-2"><Link href={`/admin/products/${p.id}`} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">{p.title}</Link></td>
+                <td className="w-16 py-2 pl-3"><ProductImage src={p.images[0]?.url} alt="" className="h-12 w-12 max-w-none rounded-lg text-[10px]" /></td>
+                <td className="px-3 py-2">
+                  <Link href={`/admin/products/${p.id}`} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">{p.title}</Link>
+                  {p.sku && <span className="block text-xs text-ink-soft">{p.sku}</span>}
+                </td>
+                <td className="px-3 py-2">{p.category?.name ?? "—"}</td>
                 <td className="px-3 py-2">{formatSum(p.price)}</td>
                 <td className={`px-3 py-2 ${p.stock_quantity === 0 ? "font-semibold text-block-red" : ""}`}>{p.stock_quantity ?? "—"}</td>
                 <td className="px-3 py-2">{p.is_active ? "Sotuvda" : "Yashirilgan"}</td>

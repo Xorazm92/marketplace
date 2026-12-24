@@ -8,6 +8,8 @@ import type { Review, ReviewStats } from "@/lib/types";
 import { useSession } from "./session";
 import { Button, ErrorNote, Field, inputStyles } from "./ui";
 
+type Mine = { id: number; rating: number; comment: string | null };
+
 function Stars({ value, label }: { value: number; label?: string }) {
   return (
     <span aria-label={label ?? `${value} yulduz`} className="whitespace-nowrap text-ink">
@@ -27,31 +29,57 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
   const [error, setError] = useState("");
   // Xaridorning shu mahsulotga yozgan sharhi (id). Server bitta mahsulotga bitta sharh qabul qiladi —
   // sharhi bor xaridorga "Sharh yozish" koʻrsatilsa, ikkinchi urinish faqat xato bilan tugardi.
-  const [mineId, setMineId] = useState<number | null>(null);
+  const [mine, setMine] = useState<Mine | null>(null);
 
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
-    api<Array<{ id: number; product_id: number }>>("/reviews/mine")
+    api<Array<Mine & { product_id: number }>>("/reviews/mine")
       .then((list) => {
-        if (!cancelled) setMineId(list.find((review) => review.product_id === productId)?.id ?? null);
+        if (!cancelled) setMine(list.find((review) => review.product_id === productId) ?? null);
       })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [user, productId]);
-  const ownId = user ? mineId : null;
+  const own = user ? mine : null;
+  const ownId = own?.id ?? null;
+
+  const edit = () => {
+    setRating(own?.rating ?? 5);
+    setComment(own?.comment ?? "");
+    setError("");
+    setOpen(true);
+  };
+  const remove = async () => {
+    if (!own || !confirm("Sharhingiz oʻchirilsinmi?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/reviews/${own.id}`, { method: "DELETE" });
+      setMine(null);
+      setOpen(false);
+      setComment("");
+      router.refresh();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy(true);
     setError("");
     try {
-      const created = await api<{ id: number }>("/reviews", { body: { product_id: productId, rating, comment: comment.trim() || undefined } });
-      setMineId(created.id);
+      setMine(
+        own
+          ? await api<Mine>(`/reviews/${own.id}`, { method: "PATCH", body: { rating, comment: comment.trim() } })
+          : await api<Mine>("/reviews", { body: { product_id: productId, rating, comment: comment.trim() || undefined } }),
+      );
       setOpen(false);
-      setComment("");
       router.refresh();
     } catch (e) {
       setError(errorText(e));
@@ -73,8 +101,15 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
       </div>
 
       {user && ownId == null && !open && (
-        <Button variant="secondary" onClick={() => setOpen(true)}>Sharh yozish</Button>
+        <Button variant="secondary" onClick={edit}>Sharh yozish</Button>
       )}
+      {own && !open && (
+        <div className="flex gap-4 text-sm font-semibold">
+          <button className="underline underline-offset-4" onClick={edit}>Sharhimni tahrirlash</button>
+          <button className="text-block-red hover:underline" onClick={remove} disabled={busy}>Sharhimni oʻchirish</button>
+        </div>
+      )}
+      {!open && <ErrorNote>{error}</ErrorNote>}
       {open && (
         <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-white p-4">
           <fieldset>
@@ -92,7 +127,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
           </Field>
           <ErrorNote>{error}</ErrorNote>
           <div className="flex gap-2">
-            <Button type="submit" disabled={busy}>{busy ? "Yuborilmoqda" : "Sharhni yuborish"}</Button>
+            <Button type="submit" disabled={busy}>{busy ? "Yuborilmoqda" : own ? "Saqlash" : "Sharhni yuborish"}</Button>
             <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Bekor qilish</Button>
           </div>
         </form>

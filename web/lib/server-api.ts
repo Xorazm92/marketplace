@@ -1,5 +1,5 @@
 import "server-only";
-import type { Category, Page, Product, Review, ReviewStats } from "./types";
+import type { Category, Page, PaymentMethod, Product, Review, ReviewStats } from "./types";
 
 const API_URL = process.env.API_URL || "http://localhost:4000";
 
@@ -18,4 +18,7 @@ export const serverApi = {
   reviews: (productId: number) => get<Page<Review>>(`/reviews/product/${productId}?limit=20`, false),
   reviewStats: (productId: number) => get<ReviewStats>(`/reviews/product/${productId}/stats`, false),
   categories: () => get<Category[]>("/category", 300).then((r) => r ?? []),
+  shipping: () => get<{ flat_fee: number; free_from: number }>("/shipping", 300).then((r) => r ?? { flat_fee: 0, free_from: 0 }),
+  paymentMethods: () => get<PaymentMethod[]>("/payments/methods", 300).then((r) => r ?? []),
+  productSlugs: () => get<string[]>("/products/sitemap", 3600).then((r) => r ?? []),
 };

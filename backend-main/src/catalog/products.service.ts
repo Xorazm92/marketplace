@@ -59,12 +59,17 @@ export class ProductsService {
       ];
     }
 
-    const orderBy: Prisma.ProductOrderByWithRelationInput[] = {
-      newest: [{ createdAt: 'desc' as const }],
-      price_asc: [{ price: 'asc' as const }],
-      price_desc: [{ price: 'desc' as const }],
-      popular: [{ view_count: 'desc' as const }, { createdAt: 'desc' as const }],
-    }[query.sort ?? 'newest'];
+    // Oxirgi mezon — id: narxi (yoki sanasi) bir xil mahsulotlar tartibi so'rovdan so'rovga
+    // o'zgarsa, sahifalashda bittasi ikki marta chiqib, boshqasi umuman ko'rinmay qolardi.
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] = [
+      ...{
+        newest: [{ createdAt: 'desc' as const }],
+        price_asc: [{ price: 'asc' as const }],
+        price_desc: [{ price: 'desc' as const }],
+        popular: [{ view_count: 'desc' as const }, { createdAt: 'desc' as const }],
+      }[query.sort ?? 'newest'],
+      { id: 'desc' as const },
+    ];
 
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({ where, include: PRODUCT_INCLUDE, orderBy, skip: (page - 1) * limit, take: limit }),
@@ -72,6 +77,13 @@ export class ProductsService {
     ]);
     const ratings = await productRatings(this.prisma, rows.map((row) => row.id));
     return { items: rows.map((row) => toPublic(row, ratings.get(row.id))), total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
+  // sitemap.xml uchun faqat manzillar. updatedAt berilmaydi: u har ko'rishda (view_count) yangilanadi.
+  // 50 000 — bitta sitemap fayli uchun protokol chegarasi.
+  async publicSlugs() {
+    const rows = await this.prisma.product.findMany({ where: PUBLIC_WHERE, select: { slug: true }, orderBy: { id: 'desc' }, take: 50_000 });
+    return rows.map((row) => row.slug);
   }
 
   async findPublic(idOrSlug: string) {

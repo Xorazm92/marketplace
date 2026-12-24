@@ -27,6 +27,14 @@ export class CategoryController {
     return this.categoryService.findAll();
   }
 
+  @Get('admin/all')
+  @ApiBearerAuth("inbola")
+  @UseGuards(AdminGuard)
+  @ApiOperation({ summary: 'Get all categories including hidden ones (admin)' })
+  findAllAdmin() {
+    return this.categoryService.findAllAdmin();
+  }
+
   @Get('slug/:slug')
   @ApiOperation({ summary: 'Get category by slug' })
   findBySlug(@Param('slug') slug: string) {

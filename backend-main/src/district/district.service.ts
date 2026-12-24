@@ -14,7 +14,9 @@ export class DistrictService {
     {
       where: 
       { 
-        name: createDistrictDto.name 
+        // Bir xil nomli tuman turli viloyatlarda bo'lishi mumkin.
+        name: createDistrictDto.name,
+        region_id: createDistrictDto.region_id,
       },
     }
   );
@@ -71,7 +73,8 @@ async findAll()
       {
         where: 
         { 
-          name: updateDistrictDto.name 
+          name: updateDistrictDto.name,
+          region_id: updateDistrictDto.region_id ?? district.region_id,
         },
       }
     );

@@ -16,6 +16,7 @@ function Profile() {
   const [form, setForm] = useState({ first_name: user?.first_name ?? "", last_name: user?.last_name ?? "" });
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [adding, setAdding] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,6 +30,15 @@ function Profile() {
     try {
       setUser(await api<User>("/auth/me", { method: "PATCH", body: form }));
       setSaved(true);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const makeMain = async (id: number) => {
+    setError("");
+    try {
+      await api(`/addresses/${id}`, { method: "PATCH", body: { is_main: true } });
+      setAddresses((list) => list.map((a) => ({ ...a, is_main: a.id === id })));
     } catch (e) {
       setError(errorText(e));
     }
@@ -67,10 +77,21 @@ function Profile() {
       </section>
       <section className="space-y-3">
         <h2 className="text-2xl font-bold">Manzillar</h2>
-        {addresses.map((address) => (
-          <div key={address.id} className="flex items-start justify-between gap-3 rounded-2xl border border-line bg-white p-4">
+        {addresses.map((address) => editingId === address.id ? (
+          <AddressForm
+            key={address.id}
+            address={address}
+            onSaved={(saved) => { setAddresses((list) => list.map((a) => (a.id === saved.id ? saved : a))); setEditingId(null); }}
+            onCancel={() => setEditingId(null)}
+          />
+        ) : (
+          <div key={address.id} className="space-y-3 rounded-2xl border border-line bg-white p-4">
             <AddressLine address={address} />
-            <button className="text-sm font-semibold text-block-red hover:underline" onClick={() => removeAddress(address.id)}>Oʻchirish</button>
+            <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
+              {address.is_main ? <span className="text-block-green">Asosiy manzil</span> : <button className="hover:underline" onClick={() => makeMain(address.id)}>Asosiy qilish</button>}
+              <button className="hover:underline" onClick={() => { setEditingId(address.id); setAdding(false); }}>Tahrirlash</button>
+              <button className="text-block-red hover:underline" onClick={() => removeAddress(address.id)}>Oʻchirish</button>
+            </div>
           </div>
         ))}
         {adding ? (

@@ -12,7 +12,10 @@ const NAV = [
   { href: "/admin/orders", label: "Buyurtmalar" },
   { href: "/admin/products", label: "Mahsulotlar" },
   { href: "/admin/categories", label: "Boʻlimlar" },
+  { href: "/admin/brands", label: "Brendlar" },
   { href: "/admin/users", label: "Xaridorlar" },
+  { href: "/admin/reviews", label: "Sharhlar" },
+  { href: "/admin/regions", label: "Hududlar" },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
