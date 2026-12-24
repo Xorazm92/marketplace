@@ -51,19 +51,15 @@ export class BrandService {
     });
   }
 
+  // Ochiq endpoint: mahsulotlar qo'shilmaydi. Ilgari butun katalog, jumladan sotuvdan olingan va
+  // o'chirilgan mahsulotlar barcha ichki maydonlari bilan chiqardi. Mahsulotlar: GET /products?brand_id=.
   async findAll() {
-    return this.prismaService.brand.findMany({
-      include: {
-        
-        product: true,
-      },
-    });
+    return this.prismaService.brand.findMany({ orderBy: { name: 'asc' } });
   }
 
   async findOne(id: number) {
     const brand = await this.prismaService.brand.findUnique({
       where: { id },
-      include: {  product: true },
     });
 
     if (!brand) {

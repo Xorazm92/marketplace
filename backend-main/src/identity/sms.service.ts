@@ -28,13 +28,14 @@ export class SmsService {
     }
 
     try {
-      await this.post(phone, message);
-    } catch (error) {
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
+      await this.post(phone, message).catch((error) => {
+        if (!axios.isAxiosError(error) || error.response?.status !== 401) throw error;
+        // Token eskirgan. Qayta urinish ham shu try ichida: login/parol noto'g'ri bo'lsa u ham 401
+        // beradi va ilgari xom axios xatosi (500) bo'lib chiqib, `sms_failed` logga tushmasdi.
         this.token = null;
-        await this.post(phone, message);
-        return;
-      }
+        return this.post(phone, message);
+      });
+    } catch (error) {
       // Raqam niqoblangan, xabar matni (kod) umuman yozilmaydi.
       this.logger.error({ event: 'sms_failed', phone: maskPhone(phone), status: axios.isAxiosError(error) ? (error.response?.status ?? 'network') : 'error' });
       throw new ServiceUnavailableException("SMS yuborib bo'lmadi, birozdan keyin urinib ko'ring");

@@ -4,6 +4,7 @@ import { Type } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
 import { AdminGuard } from '../guards/admin.guard';
+import { startOfTashkentDay } from '../common/tashkent-day';
 
 class UsersQuery {
   @IsOptional()
@@ -35,8 +36,7 @@ export class BackofficeService {
   constructor(private readonly prisma: PrismaService) {}
 
   async dashboard() {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
+    const startOfDay = startOfTashkentDay();
     const [ordersByStatus, paidToday, paidTotal, users, products, lowStock] = await Promise.all([
       this.prisma.order.groupBy({ by: ['status'], _count: { _all: true } }),
       this.prisma.order.aggregate({ where: { payment_status: 'PAID', paid_at: { gte: startOfDay } }, _sum: { final_amount: true }, _count: { _all: true } }),

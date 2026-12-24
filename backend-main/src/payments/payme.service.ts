@@ -4,12 +4,11 @@ import { OrderPayment } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrderService } from '../order/order.service';
 import { safeEqual } from '../common/security/safe-equal';
-import { markOrderPaid, tiyin } from './order-payment-state';
+import { markOrderPaid, PAYME_TIMEOUT_MS, tiyin } from './order-payment-state';
 
 // Payme Merchant API (JSON-RPC 2.0): https://developer.help.paycom.uz
 // Payme bizni chaqiradi; har javob HTTP 200 va so'rov `id` si bilan qaytadi.
 
-const TIMEOUT_MS = 12 * 3600_000; // Payme: 12 soatda bajarilmagan tranzaksiya bekor bo'ladi
 const REASON_TIMEOUT = 4;
 
 const E = {
@@ -283,7 +282,7 @@ export class PaymeService {
   }
 
   private isExpired(tx: OrderPayment): boolean {
-    return Date.now() - Number(tx.provider_time ?? tx.createdAt.getTime()) > TIMEOUT_MS;
+    return Date.now() - Number(tx.provider_time ?? tx.createdAt.getTime()) > PAYME_TIMEOUT_MS;
   }
 
   private findTx(id: unknown) {

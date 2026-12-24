@@ -5,6 +5,7 @@ import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { defaultCurrencyId } from '../common/currency';
 import { enabledPaymentMethods } from '../payments/methods';
+import { PAYME_TIMEOUT_MS } from '../payments/order-payment-state';
 import {
   AdminListOrdersQuery,
   CreateOrderDto,
@@ -31,7 +32,9 @@ const TRANSITIONS: Record<string, OrderStatus[]> = {
   PENDING: ['CONFIRMED', 'CANCELLED'],
   CONFIRMED: ['PROCESSING', 'SHIPPED', 'CANCELLED'],
   PROCESSING: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
+  // SHIPPED → CANCELLED: xaridor naqd buyurtmani eshikda olmadi, tovar omborga qaytdi. To'langan
+  // onlayn buyurtma bu yo'ldan o'tmaydi (updateStatusAdmin) — avval pul qaytarilishi kerak.
+  SHIPPED: ['DELIVERED', 'CANCELLED'],
   DELIVERED: [],
   CANCELLED: [],
 };
@@ -299,7 +302,8 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
   }
 
   // Onlayn to'lovi kelmagan buyurtma zaxirani cheksiz band qilib turmasin.
-  // Payme'da ochiq tranzaksiya (state 1) bo'lsa tegilmaydi — Payme o'zi 12 soatda bekor qiladi.
+  // Payme'da ochiq tranzaksiya (state 1) 12 soat kutiladi. Undan keyin Perform baribir rad etiladi
+  // (payme.service.ts), CancelTransaction esa kelmasligi mumkin — zaxira unga bog'lanib qolmasin.
   // Click'da Prepare (state 0) dan keyin Complete umuman kelmasligi mumkin (xaridor oynani
   // yopdi): bunday qator faqat yangi bo'lsa kutiladi, aks holda buyurtma abadiy PENDING
   // qolardi. Kechikkan Complete kelsa, markOrderPaid uni rad etadi (Click'ga -9).
@@ -313,7 +317,7 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
         payments: {
           none: {
             OR: [
-              { payment_method: 'PAYME', provider_state: 1 },
+              { payment_method: 'PAYME', provider_state: 1, createdAt: { gte: new Date(now.getTime() - PAYME_TIMEOUT_MS) } },
               { payment_method: 'CLICK', provider_state: 0, createdAt: { gte: new Date(now.getTime() - CLICK_PREPARE_WAIT_MS) } },
             ],
           },
