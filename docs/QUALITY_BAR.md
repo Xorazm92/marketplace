@@ -10,6 +10,9 @@ tayyorgarligi). Quyidagi "✅" lar o'sha kuni lokal mashinada `scripts/verify-al
 stekida ishga tushirilgan tekshiruvlar bilan tasdiqlangan: backend unit 37, e2e 71 (3 marta
 ketma-ket), Playwright 12, drift 0. Topilib yopilgan nuqsonlar — §9. Tekshirilmaganlar — §8.
 
+Qayta tekshiruv — 2026-12-24 (Windows, dockersiz, haqiqiy Postgres 16): backend unit 39, e2e 77 (buyurtma va to'lov 3 martadan), Playwright 18, drift 0.
+Yangi topilmalar — §10. Docker image'lari, compose va `guard-bash` sinovi bu safar ishga tushirilmagan.
+
 ## 1. Xavfsizlik
 
 | # | Chegara | Holat | Faza |
@@ -109,6 +112,13 @@ Kod bilan emas, muhit va qaror bilan bog'liq — shu sababli bu yerda bajarilmag
 9. `deploy.sh`, `backup.sh`, `restore.sh` lokal compose stekda o'tdi; haqiqiy VPS va domen bilan
    staging'da bir marta takrorlash.
 10. Xato kuzatuvi (Sentry yoki boshqa) SDK'sini qo'shish qarori.
+11. **Click'da pul qaytarish qarori.** Click SHOP API qaytarilgan pul haqida callback yubormaydi (tasdiqlangan
+    to'lovni bekor qilishga urinish — `-4`), shuning uchun Click bilan to'langan buyurtmani hozir hech kim bekor
+    qila olmaydi: zaxira band, tushum hisobida qoladi. Variantlar: (a) Click Merchant API orqali qaytarish
+    (qo'shimcha kalit kerak); (b) `SUPER_ADMIN` "pul kabinetdan qaytarildi" deb qo'lda belgilaydi — bu
+    "to'lov holati faqat callback'dan o'zgaradi" qoidasiga istisno, egasining tasdig'i shart.
+12. Yo'lda (`SHIPPED`) rad etilgan **to'langan** onlayn buyurtma: Payme'da ham qaytarish `-31007` bilan rad
+    etiladi. 11-band bilan birga hal qilinadi (sxemada `RETURNED` holati bor, ishlatilmaydi).
 
 ## 9. 2026-11-27 qayta auditda topilib, yopilgan nuqsonlar
 
@@ -136,3 +146,18 @@ Har biri regressiya testi bilan; poyga testlari eski kodda yiqilishi tekshirilga
 | R18 | P2 | Loglarda so'rov satri (qidiruvdagi telefon) va SMS xatosida to'liq raqam; FK ustunlarida indeks yo'q | yo'l so'rov satrisiz, `maskPhone`; 8 ta indeks | unit; `EXPLAIN ANALYZE` |
 | R19 | P1 | `docker-compose.prod.yml` da `env_file: .env.prod` qattiq yozilgan: `.env.prod.example` bilan ham `config` yiqilardi (CI'dagi docker job ham yiqilardi); skriptlarni staging nusxasida sinab bo'lmasdi | `env_file: ${ENV_FILE:-.env.prod}`; skriptlar `ENV_FILE`/`COMPOSE_OVERRIDE` qabul qiladi (standart o'zgarmagan) | `verify-all.sh` compose config qadami (avval XATO, endi OK) |
 | R20 | P2 | Brauzer yorligʻida Next.js andozasidagi Vercel favicon'i turardi; Apple ikonkasi, ulashish rasmi (og:image) va `metadataBase` yoʻq edi | INBOLA belgisi: `favicon.ico`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`; `SITE_URL` build arg; mahsulot havolasida mahsulot rasmi | Playwright `brand.spec.ts` (eski kodda yiqilgan); image'da `og:image` = `https://<domen>/...` |
+
+## 10. 2026-12-24 qayta tekshiruvda topilib, yopilgan nuqsonlar
+
+Har birining testi tuzatishdan oldingi kodda yiqilishi tekshirilgan.
+
+| # | Daraja | Nuqson | Tuzatish | Test |
+|---|---|---|---|---|
+| R21 | P1 | Access token yangilanayotganda server 502/429 bersa (har deploy), brauzer sessiyani o'chirardi: xaridor chiqib ketar va pullik SMS bilan qayta kirardi. Ikki oyna bir vaqtda yangilasa ham shunday | vaqtinchalik xatoda sessiya saqlanadi; yangilash oynalar orasida navbat bilan (`navigator.locks`) | Playwright `session.spec.ts` |
+| R22 | P1 | Xaridor eshikda olmagan naqd buyurtma abadiy "Yo'lda" qolardi, zaxira qaytmasdi | `SHIPPED → CANCELLED` (faqat to'lanmagan) | `orders.e2e-spec.ts` (poyga bilan), Playwright `admin.spec.ts` |
+| R23 | P2 | Ochiq `GET /brand` va `/brand/:id` butun katalogni, jumladan yashirilgan va o'chirilgan mahsulotlarni ichki maydonlari bilan chiqarardi | brend javobida mahsulot yo'q | `auth-catalog.e2e-spec.ts` |
+| R24 | P2 | Payme `CancelTransaction` yubormasa, 12 soatdan eski ochiq tranzaksiya buyurtma va zaxirani abadiy ushlab turardi | 12 soatdan eskisi kutilmaydi (Perform baribir rad etiladi) | `orders.e2e-spec.ts` |
+| R25 | P2 | Eskiz login/paroli noto'g'ri bo'lsa 503 o'rniga 500 qaytardi va runbook tayanadigan `sms_failed` logi yozilmasdi | qayta urinish xatosi ham bitta joyda ushlanadi | `sms.service.spec.ts` |
+| R26 | P2 | "Bugungi tushum" server vaqti (UTC) bo'yicha: Toshkentda 05:00 da nolga tushardi | `startOfTashkentDay()` | `tashkent-day.spec.ts` |
+| R27 | P3 | `axios`, `semver` va dev paketlarda yangi advisory'lar (dev'da bitta critical) | `npm audit fix` (faqat lockfile) | audit: web 0; backend 4 high — faqat S9a |
+| R28 | P3 | Windows'da Playwright ishga tushmasdi (`$PWD`, `psql` qochirishlari), `.sh` fayllar CRLF bilan tushardi | OS'ga bog'liq bo'lmagan sozlama, `.gitattributes` | shu yurishning o'zi |

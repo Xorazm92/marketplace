@@ -1,0 +1,2 @@
+# Windows'da ham LF: CRLF bilan tushgan .sh fayllar bash'da va konteyner ichida yiqiladi.
+* text=auto eol=lf
