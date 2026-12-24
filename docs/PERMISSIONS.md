@@ -13,6 +13,7 @@ jadval o'zgarsa, test ham o'zgarishi shart.
 | Umumiy holat (tushum) | `GET /admin/dashboard` | ✅ | ✅ | ❌ |
 | Xaridorlar ro'yxati, bloklash | `GET /admin/users`, `PATCH /admin/users/:id/active` | ✅ | ✅ | ❌ |
 | Buyurtmalar (ko'rish, holat) | `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status` | ✅ | ✅ | ❌ |
+| Click'da pul qaytarilganini belgilash | `POST /admin/orders/:id/click-refund` | ✅ | ❌ | ❌ |
 | Mahsulotlarni ko'rish | `GET /admin/products`, `GET /admin/products/:id` | ✅ | ✅ | ✅ |
 | Mahsulot kontentini tahrirlash | `PATCH /admin/products/:id` (narxdan tashqari) | ✅ | ✅ | ✅ |
 | Narxni o'zgartirish | `PATCH /admin/products/:id` — `price`, `original_price` | ✅ | ✅ | ❌ |

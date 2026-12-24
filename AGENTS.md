@@ -14,6 +14,8 @@ O'lchanadigan tayyorlik mezonlari: `docs/QUALITY_BAR.md`.
 - **To'lov holati faqat imzosi tekshirilgan provider callback'idan o'zgaradi.**
   Payme — Basic auth, Click/Uzum — imzo, taqqoslash `timingSafeEqual` bilan.
   Mijoz yoki URL parametri to'lovni "PAID" qila olmaydi.
+  Yagona istisno — Click'da qaytarilgan pul (`PAID` → `REFUNDED`): SHOP API bu haqda xabar bermaydi,
+  shuning uchun `SUPER_ADMIN` qo'lda belgilaydi (`OrderService.markClickRefunded`, egasi tasdiqlagan).
 - **Buyurtma + zaxira + to'lov yozuvlari bitta `$transaction` da.** Callback
   takror kelsa holat ikkinchi marta o'zgarmaydi (idempotent).
 - **Har yozuv endpoint'ida guard bor.** Egalik servisda `where: { id, user_id }`

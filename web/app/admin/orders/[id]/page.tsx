@@ -2,10 +2,10 @@
 
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { adminApi } from "@/components/admin/admin-session";
+import { adminApi, useAdmin } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
-import { Button, ErrorNote, inputStyles, Spinner } from "@/components/ui";
+import { Button, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import { formatDate, formatSum, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { AdminOrder } from "@/lib/types";
@@ -20,8 +20,10 @@ const NEXT: Record<string, string[]> = {
 
 export default function AdminOrderPage() {
   const { id } = useParams<{ id: string }>();
+  const { admin } = useAdmin();
   const [order, setOrder] = useState<AdminOrder | null>(null);
   const [note, setNote] = useState("");
+  const [refundNote, setRefundNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -31,16 +33,27 @@ export default function AdminOrderPage() {
   }, [load]);
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
 
-  const move = async (status: string) => {
+  const move = (status: string) => {
     const question = order.status === "SHIPPED"
       ? "Xaridor buyurtmani olmadimi va tovar omborga qaytdimi? Zaxira qaytariladi."
       : "Buyurtmani bekor qilasizmi? Zaxira qaytariladi.";
     if (status === "CANCELLED" && !confirm(question)) return;
+    return save("status", "PATCH", { status, note: note || undefined });
+  };
+
+  const markRefunded = () => {
+    const goods = order.status === "SHIPPED" ? " Tovar omborga qaytdimi?" : "";
+    if (!confirm(`${formatSum(order.final_amount)} xaridorga Click kabinetidan haqiqatan qaytarildimi?${goods} Buyurtma bekor boʻladi, zaxira qaytadi. Buni ortga qaytarib boʻlmaydi.`)) return;
+    return save("click-refund", "POST", { note: refundNote });
+  };
+
+  const save = async (action: string, method: string, body: object) => {
     setBusy(true);
     setError("");
     try {
-      setOrder(await adminApi<AdminOrder>(`/admin/orders/${order.id}/status`, { method: "PATCH", body: { status, note: note || undefined } }));
+      setOrder(await adminApi<AdminOrder>(`/admin/orders/${order.id}/${action}`, { method, body }));
       setNote("");
+      setRefundNote("");
     } catch (e) {
       setError(errorText(e));
       // Rad etilishining odatiy sababi — holat shu orada oʻzgargan (xaridor bekor qildi,
@@ -52,8 +65,11 @@ export default function AdminOrderPage() {
   };
 
   const online = order.payment_method !== "CASH";
-  // Yoʻldagi onlayn buyurtma toʻlangan: uni server ham, Payme ham (-31007) bekor qilmaydi.
-  const next = (NEXT[order.status] ?? []).filter((status) => !(online && order.status === "SHIPPED" && status === "CANCELLED"));
+  const paidOnline = online && order.payment_status === "PAID";
+  // Toʻlangan onlayn buyurtmani server bekor qilmaydi: avval pul qaytariladi.
+  const next = (NEXT[order.status] ?? []).filter((status) => !(paidOnline && status === "CANCELLED"));
+  // Click qaytarilgan pul haqida xabar bermaydi, shuning uchun super admin qoʻlda belgilaydi.
+  const clickRefund = paidOnline && order.payment_method === "CLICK" && order.status !== "DELIVERED";
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -81,7 +97,7 @@ export default function AdminOrderPage() {
           {online && order.payment_status !== "PAID" && order.status === "PENDING" && (
             <p className="text-sm text-ink-soft">Onlayn toʻlov tushgach buyurtma oʻzi tasdiqlanadi.</p>
           )}
-          {online && order.payment_status === "PAID" && (
+          {paidOnline && order.payment_method !== "CLICK" && (
             <p className="text-sm text-ink-soft">Toʻlangan buyurtmani bekor qilish uchun pulni {PAYMENT_METHOD_LABEL[order.payment_method]} kabinetidan qaytaring.</p>
           )}
           <input className={inputStyles} placeholder="Izoh (ixtiyoriy)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
@@ -93,6 +109,21 @@ export default function AdminOrderPage() {
             ))}
             {!NEXT[order.status] && <p className="text-sm text-ink-soft">Bu buyurtma yakunlangan.</p>}
           </div>
+          {clickRefund && (
+            <div className="space-y-3 border-t border-line pt-3">
+              <p className="text-sm text-ink-soft">
+                Bekor qilish uchun avval pulni Click kabinetidan qaytaring, {admin?.role === "SUPER_ADMIN" ? "keyin shu yerda belgilang." : "keyin buni super admin belgilaydi."}
+              </p>
+              {admin?.role === "SUPER_ADMIN" && (
+                <>
+                  <Field label="Click kabinetidagi qaytarish raqami yoki izoh">
+                    <input className={inputStyles} value={refundNote} onChange={(e) => setRefundNote(e.target.value)} maxLength={300} />
+                  </Field>
+                  <Button variant="danger" disabled={busy || refundNote.trim().length < 3} onClick={markRefunded}>Pul qaytarildi</Button>
+                </>
+              )}
+            </div>
+          )}
           <ErrorNote>{error}</ErrorNote>
         </section>
       </div>

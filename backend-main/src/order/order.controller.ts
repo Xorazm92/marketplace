@@ -2,9 +2,11 @@ import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuar
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UserGuard } from '../guards/user.guard';
 import { AdminGuard } from '../guards/admin.guard';
+import { SuperAdminGuard } from '../guards/superAdmin.guard';
+import { CurrentAdminId } from '../decorators/current-admin-id.decorator';
 import { GetCurrentUserId } from '../decorators/get-current-user-id.decorator';
 import { OrderService } from './order.service';
-import { AdminListOrdersQuery, CreateOrderDto, ListOrdersQuery, UpdateOrderStatusDto } from './dto/create-order.dto';
+import { AdminListOrdersQuery, ClickRefundDto, CreateOrderDto, ListOrdersQuery, UpdateOrderStatusDto } from './dto/create-order.dto';
 
 @ApiTags('Orders')
 @ApiBearerAuth()
@@ -65,5 +67,11 @@ export class AdminOrderController {
   @Patch(':id/status')
   updateStatus(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateOrderStatusDto) {
     return this.orders.updateStatusAdmin(id, dto);
+  }
+
+  @Post(':id/click-refund')
+  @UseGuards(SuperAdminGuard)
+  markClickRefunded(@CurrentAdminId() adminId: number, @Param('id', ParseIntPipe) id: number, @Body() dto: ClickRefundDto) {
+    return this.orders.markClickRefunded(id, adminId, dto.note);
   }
 }

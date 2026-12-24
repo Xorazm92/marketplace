@@ -10,7 +10,7 @@ tayyorgarligi). Quyidagi "✅" lar o'sha kuni lokal mashinada `scripts/verify-al
 stekida ishga tushirilgan tekshiruvlar bilan tasdiqlangan: backend unit 37, e2e 71 (3 marta
 ketma-ket), Playwright 12, drift 0. Topilib yopilgan nuqsonlar — §9. Tekshirilmaganlar — §8.
 
-Qayta tekshiruv — 2026-12-24 (Windows, dockersiz, haqiqiy Postgres 16): backend unit 39, e2e 77 (buyurtma va to'lov 3 martadan), Playwright 18, drift 0.
+Qayta tekshiruv — 2026-12-24 (Windows, dockersiz, haqiqiy Postgres 16): backend unit 39, e2e 82, Playwright 19, drift 0.
 Yangi topilmalar — §10. Docker image'lari, compose va `guard-bash` sinovi bu safar ishga tushirilmagan.
 
 ## 1. Xavfsizlik
@@ -24,7 +24,7 @@ Yangi topilmalar — §10. Docker image'lari, compose va `guard-bash` sinovi bu 
 | S5 | Secret'lar uchun fallback yo'q, env Joi bilan tekshiriladi (C5, C9) | ✅ secret'siz server ishga tushmaydi; `.env.example` nusxasi (bo'sh ixtiyoriy kalitlar) bilan ishga tushadi — `environment.config.spec.ts` + haqiqiy `node dist/main` | 0 |
 | S6 | Bitta auth modul, bitta JWT env nomi (H1) | ✅ `identity/`: user OTP + admin parol; `kind` bo'yicha ajratilgan tokenlar; refresh rotatsiyasi (sha256) | 1 |
 | S7 | IDOR: egalik servisda tekshiriladi (H2) | ✅ buyurtma, manzil, checkout — e2e `orders.e2e-spec.ts` | 1 |
-| S10 | Bloklangan xaridor darhol to'xtatiladi; admin rollari ajratilgan | ✅ `UserGuard` holatni har so'rovda tekshiradi; MODERATOR standart holatda taqiq — 31 endpoint × 3 rol (`hardening.e2e-spec.ts`, `docs/PERMISSIONS.md`) | 7 |
+| S10 | Bloklangan xaridor darhol to'xtatiladi; admin rollari ajratilgan | ✅ `UserGuard` holatni har so'rovda tekshiradi; MODERATOR standart holatda taqiq — 32 endpoint × 3 rol (`hardening.e2e-spec.ts`, `docs/PERMISSIONS.md`) | 7 |
 | S12 | Brauzer xavfsizlik sarlavhalari | ✅ web: CSP (`default-src 'self'`, `frame-ancestors 'none'`…), `X-Frame-Options`, `Permissions-Policy`; nginx: HSTS (bitta sarlavha); API: helmet. Playwright: 6 sahifada CSP buzilishi 0. Cookie ishlatilmaydi (token `localStorage`da — M5, CSP bilan cheklangan) | 8 |
 | S13 | Loglarda shaxsiy va maxfiy ma'lumot yo'q | ✅ so'rov satri, token, parol, OTP kodi, to'lov kaliti, to'liq telefon logga tushmaydi — `readiness.e2e-spec.ts`, `global-exception.filter.spec.ts`, `sms.service.spec.ts` | 8 |
 | S11 | Mijoz yuborgan `X-Forwarded-For` cheklovlarni aylanib o'tmaydi | ✅ Next proxy uni faqat `TRUST_PROXY_HEADERS=true` da uzatadi; Playwright: 8 urinishdan ≥3 tasi 429 (ilgari 0) | 7 |
@@ -112,13 +112,10 @@ Kod bilan emas, muhit va qaror bilan bog'liq — shu sababli bu yerda bajarilmag
 9. `deploy.sh`, `backup.sh`, `restore.sh` lokal compose stekda o'tdi; haqiqiy VPS va domen bilan
    staging'da bir marta takrorlash.
 10. Xato kuzatuvi (Sentry yoki boshqa) SDK'sini qo'shish qarori.
-11. **Click'da pul qaytarish qarori.** Click SHOP API qaytarilgan pul haqida callback yubormaydi (tasdiqlangan
-    to'lovni bekor qilishga urinish — `-4`), shuning uchun Click bilan to'langan buyurtmani hozir hech kim bekor
-    qila olmaydi: zaxira band, tushum hisobida qoladi. Variantlar: (a) Click Merchant API orqali qaytarish
-    (qo'shimcha kalit kerak); (b) `SUPER_ADMIN` "pul kabinetdan qaytarildi" deb qo'lda belgilaydi — bu
-    "to'lov holati faqat callback'dan o'zgaradi" qoidasiga istisno, egasining tasdig'i shart.
-12. Yo'lda (`SHIPPED`) rad etilgan **to'langan** onlayn buyurtma: Payme'da ham qaytarish `-31007` bilan rad
-    etiladi. 11-band bilan birga hal qilinadi (sxemada `RETURNED` holati bor, ishlatilmaydi).
+11. ~~Click'da pul qaytarish qarori~~ — hal qilindi (2026-12-24, egasi tasdiqlagan): `SUPER_ADMIN` qo'lda
+    belgilaydi (§10 R29). Click Merchant API orqali avtomatik qaytarish — keyin, qo'shimcha kalit bilan.
+12. Yo'lda (`SHIPPED`) rad etilgan, **Payme bilan to'langan** buyurtma: qaytarish `-31007` bilan rad etiladi,
+    buyurtmani faqat "yetkazildi" qilish mumkin. Qaror kerak: yo'ldagi buyurtmada Payme qaytarishini qabul qilish.
 
 ## 9. 2026-11-27 qayta auditda topilib, yopilgan nuqsonlar
 
@@ -161,3 +158,4 @@ Har birining testi tuzatishdan oldingi kodda yiqilishi tekshirilgan.
 | R26 | P2 | "Bugungi tushum" server vaqti (UTC) bo'yicha: Toshkentda 05:00 da nolga tushardi | `startOfTashkentDay()` | `tashkent-day.spec.ts` |
 | R27 | P3 | `axios`, `semver` va dev paketlarda yangi advisory'lar (dev'da bitta critical) | `npm audit fix` (faqat lockfile) | audit: web 0; backend 4 high — faqat S9a |
 | R28 | P3 | Windows'da Playwright ishga tushmasdi (`$PWD`, `psql` qochirishlari), `.sh` fayllar CRLF bilan tushardi | OS'ga bog'liq bo'lmagan sozlama, `.gitattributes` | shu yurishning o'zi |
+| R29 | P1 | Click bilan to'langan buyurtmani hech kim bekor qila olmasdi: Click SHOP API qaytarilgan pul haqida xabar bermaydi, zaxira band va tushum hisobida qolardi | `POST /admin/orders/:id/click-refund` — faqat `SUPER_ADMIN`, izoh majburiy, kim belgilagani tarixda va logda | `payments.e2e-spec.ts` (5 ta, poyga bilan), Playwright `click-refund.spec.ts` |

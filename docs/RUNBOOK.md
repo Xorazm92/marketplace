@@ -38,8 +38,10 @@ Belgilar: **[T]** — bu xatti-harakat 2026-11-27 da lokal stekda yoki testda ku
    Payme `CancelTransaction` yuboradi va buyurtma o'zi bekor bo'ladi, zaxira qaytadi **[T]**.
    Yo'lga chiqqan (`SHIPPED`/`DELIVERED`) buyurtmada bu rad etiladi (`-31007`) **[T]**.
    **Click bunday qilmaydi:** SHOP API'da faqat Prepare va Complete bor, kabinetdan qaytarilgan pul haqida
-   bizga xabar kelmaydi. Buyurtma "To'langan" bo'lib qoladi va admin panelidan bekor qilinmaydi — ochiq
-   masala, `QUALITY_BAR.md` §8 (11-band). Hozircha: pulni kabinetdan qaytaring va buyurtma raqamini yozib qo'ying.
+   bizga xabar kelmaydi. Tartib: (1) pulni Click kabinetidan qaytaring; (2) `SUPER_ADMIN` buyurtma sahifasida
+   qaytarish raqamini yozib "Pul qaytarildi" ni bosadi — buyurtma bekor bo'ladi, zaxira qaytadi, kim
+   belgilagani tarixda qoladi **[T]**. Tugma pul yubormaydi: (1) qilinmagan bo'lsa bosmang. Oyda bir marta
+   `L | grep click_refund_marked` ni kabinetdagi qaytarishlar bilan solishtiring.
 5. Xaridor naqd buyurtmani eshikda olmadi: tovar omborga qaytgach, admin panelda "Yo'lda" holatidan
    "Bekor qilindi" ni bosing — zaxira qaytadi, to'lov yozilmaydi **[T]**.
 

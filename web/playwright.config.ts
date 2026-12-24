@@ -16,6 +16,7 @@ const secret = () => randomBytes(24).toString("hex");
 // Payme kaliti testlarga ham kerak (provayder callbackʼlarini test yuboradi). Konfiguratsiya har
 // worker jarayonida qayta oʻqiladi, shuning uchun kalit bir marta yaratilib env orqali uzatiladi.
 process.env.E2E_PAYME_KEY ??= secret();
+process.env.E2E_CLICK_KEY ??= secret();
 
 export default defineConfig({
   testDir: "e2e",
@@ -53,6 +54,10 @@ export default defineConfig({
         PAYME_MERCHANT_ID: "e2e-merchant",
         PAYME_SECRET_KEY: process.env.E2E_PAYME_KEY,
         PAYME_CHECKOUT_URL: `http://localhost:${WEB_PORT}/e2e-payme`,
+        // Click uchun faqat server-server callback'lar sinaladi (uning to'lov manzili kodda qotirilgan).
+        CLICK_SERVICE_ID: "1001",
+        CLICK_MERCHANT_ID: "2002",
+        CLICK_SECRET_KEY: process.env.E2E_CLICK_KEY,
       },
     },
     {

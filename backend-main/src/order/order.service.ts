@@ -39,6 +39,9 @@ const TRANSITIONS: Record<string, OrderStatus[]> = {
   CANCELLED: [],
 };
 
+// Yetkazilgan tovar xaridorda: uni qaytarish alohida jarayon (Payme'da ham -31007).
+const CLICK_REFUNDABLE: OrderStatus[] = ['CONFIRMED', 'PROCESSING', 'SHIPPED'];
+
 const UNPAID_EXPIRY_MS = 24 * 3600_000;
 const CLICK_PREPARE_WAIT_MS = 3600_000;
 
@@ -242,8 +245,8 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
       const changed = new ConflictException("Buyurtma holati shu orada o'zgardi. Sahifani yangilab, qayta urinib ko'ring");
 
       if (dto.status === 'CANCELLED') {
-        // Pul qaytarish faqat provayder orqali: Payme/Click kabinetidan bekor qilinsa,
-        // ularning callback'i buyurtmani o'zi bekor qiladi.
+        // Pul qaytarish faqat provayder orqali. Payme kabinetidan bekor qilinsa, uning callback'i
+        // buyurtmani o'zi bekor qiladi; Click xabar bermaydi — markClickRefunded.
         if (online && order.payment_status === 'PAID') {
           throw new BadRequestException("To'langan buyurtmani avval to'lov tizimi orqali qaytaring");
         }
@@ -271,11 +274,51 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
     return this.findAdmin(orderId);
   }
 
+  // "To'lov holati faqat callback'dan o'zgaradi" qoidasidan yagona istisno (egasi 2026-12-24 da
+  // tasdiqlagan). Click SHOP API'da faqat Prepare va Complete bor: kabinetdan qaytarilgan pul haqida
+  // xabar kelmaydi va buyurtma abadiy "to'langan" bo'lib, zaxirani band qilib turardi. Bu yerda pul
+  // yuborilmaydi — super admin allaqachon qaytarilganini belgilaydi, kim va nima asosda — tarixda.
+  async markClickRefunded(orderId: number, adminId: number, note: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({ where: { id: orderId } });
+      if (!order) throw new NotFoundException('Buyurtma topilmadi');
+      if (order.payment_method !== 'CLICK') {
+        throw new BadRequestException("Bu amal faqat Click to'lovi uchun");
+      }
+      if (order.payment_status !== 'PAID' || !CLICK_REFUNDABLE.includes(order.status)) {
+        throw new BadRequestException("Bu buyurtmada pul qaytarilganini belgilab bo'lmaydi");
+      }
+
+      // Shartlar yozuv bilan birga: ikki marta bosish yoki shu orada "yetkazildi" bo'lishi
+      // zaxirani ikki marta qaytarmasin. Birortasi o'tmasa hammasi orqaga qaytadi.
+      const payment = await tx.orderPayment.updateMany({
+        where: { order_id: orderId, payment_method: 'CLICK', provider_state: 1 },
+        data: { provider_state: -2, status: 'REFUNDED', cancelled_at: new Date() },
+      });
+      const refunded = await tx.order.updateMany({
+        where: { id: orderId, status: order.status, payment_status: 'PAID' },
+        data: { payment_status: 'REFUNDED' },
+      });
+      if (!payment.count || !refunded.count || !(await this.cancel(tx, orderId, 'Click orqali pul qaytarildi', order.status))) {
+        throw new ConflictException("Buyurtma holati shu orada o'zgardi. Sahifani yangilab, qayta urinib ko'ring");
+      }
+
+      const admin = await tx.admin.findUniqueOrThrow({ where: { id: adminId }, select: { first_name: true, last_name: true } });
+      const name = [admin.first_name, admin.last_name].filter(Boolean).join(' ');
+      await tx.orderTracking.create({
+        data: { order_id: orderId, status: 'CANCELLED', description: `Pul qaytarilganini ${name} (admin #${adminId}) belgiladi: ${note}` },
+      });
+    });
+    this.logger.log({ event: 'click_refund_marked', order_id: orderId, admin_id: adminId });
+    return this.findAdmin(orderId);
+  }
+
   // Zaxirani qaytaradi va buyurtmani bekor qiladi. To'lov provayderi ham shu
   // funksiyani chaqiradi, shuning uchun takroriy chaqiruv zaxirani ikki marta qaytarmaydi.
   //
   // To'langan (PAID) buyurtma bu yerda hech qachon bekor bo'lmaydi: avval pul
-  // provayder orqali qaytariladi (payment_status = REFUNDED), keyin bekor qilinadi.
+  // provayder orqali qaytariladi (payment_status = REFUNDED: Payme callback'i yoki
+  // markClickRefunded), keyin bekor qilinadi.
   // Shart yozuv bilan bitta SQL'da — bekor qilish va to'lov callback'i bir vaqtda
   // kelsa, faqat bittasi o'tadi (ikkinchisi `false` / markOrderPaid `false` oladi).
   // `from` berilsa, buyurtma aynan shu holatda bo'lgandagina bekor qilinadi.

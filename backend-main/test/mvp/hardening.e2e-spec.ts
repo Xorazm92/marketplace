@@ -156,6 +156,7 @@ describe('mustahkamlash (e2e)', () => {
         ['get', '/admin/orders', undefined, A],
         ['get', `/admin/orders/${order.body.id}`, undefined, A],
         ['patch', `/admin/orders/${order.body.id}/status`, {}, A],
+        ['post', `/admin/orders/${order.body.id}/click-refund`, {}, S],
         ['get', '/admin/products', undefined, M],
         ['get', `/admin/products/${product.id}`, undefined, M],
         ['post', '/admin/products', {}, A],

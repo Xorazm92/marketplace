@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -7,6 +7,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Length,
   Max,
   MaxLength,
   Min,
@@ -78,6 +79,14 @@ export class AdminListOrdersQuery extends ListOrdersQuery {
   @IsString()
   @MaxLength(50)
   q?: string;
+}
+
+export class ClickRefundDto {
+  // Majburiy: qo'lda belgilangan qaytarishni Click kabinetidagi yozuv bilan solishtirish uchun yagona iz.
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(3, 300)
+  note: string;
 }
 
 export class UpdateOrderStatusDto {
