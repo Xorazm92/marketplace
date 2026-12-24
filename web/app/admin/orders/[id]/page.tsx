@@ -15,7 +15,7 @@ const NEXT: Record<string, string[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["PROCESSING", "SHIPPED", "CANCELLED"],
   PROCESSING: ["SHIPPED", "CANCELLED"],
-  SHIPPED: ["DELIVERED"],
+  SHIPPED: ["DELIVERED", "CANCELLED"],
 };
 
 export default function AdminOrderPage() {
@@ -32,7 +32,10 @@ export default function AdminOrderPage() {
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
 
   const move = async (status: string) => {
-    if (status === "CANCELLED" && !confirm("Buyurtmani bekor qilasizmi? Zaxira qaytariladi.")) return;
+    const question = order.status === "SHIPPED"
+      ? "Xaridor buyurtmani olmadimi va tovar omborga qaytdimi? Zaxira qaytariladi."
+      : "Buyurtmani bekor qilasizmi? Zaxira qaytariladi.";
+    if (status === "CANCELLED" && !confirm(question)) return;
     setBusy(true);
     setError("");
     try {
@@ -49,6 +52,8 @@ export default function AdminOrderPage() {
   };
 
   const online = order.payment_method !== "CASH";
+  // Yoʻldagi onlayn buyurtma toʻlangan: uni server ham, Payme ham (-31007) bekor qilmaydi.
+  const next = (NEXT[order.status] ?? []).filter((status) => !(online && order.status === "SHIPPED" && status === "CANCELLED"));
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-3">
@@ -81,7 +86,7 @@ export default function AdminOrderPage() {
           )}
           <input className={inputStyles} placeholder="Izoh (ixtiyoriy)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
           <div className="flex flex-wrap gap-2">
-            {(NEXT[order.status] ?? []).map((status) => (
+            {next.map((status) => (
               <Button key={status} variant={status === "CANCELLED" ? "danger" : "primary"} disabled={busy} onClick={() => move(status)}>
                 {ORDER_STATUS_LABEL[status]}
               </Button>

@@ -36,22 +36,34 @@ export function setTokens(kind: SessionKind, tokens: Tokens | null) {
 // tufayli ikkinchi refresh eski tokenni yuborib sessiyani oʻchirib yuborardi.
 const inflight: Partial<Record<SessionKind, Promise<boolean>>> = {};
 
-async function refresh(kind: SessionKind): Promise<boolean> {
-  inflight[kind] ??= (async () => {
+// Xuddi shu poyga oynalar orasida ham bor (localStorage umumiy), shuning uchun yangilash brauzer
+// boʻylab navbat bilan ketadi. navigator.locks faqat HTTPS/localhostʼda mavjud.
+const exclusive = <T,>(name: string, job: () => Promise<T>): Promise<T> =>
+  navigator.locks ? (navigator.locks.request(name, job) as Promise<T>) : job();
+
+async function refresh(kind: SessionKind, staleAccess: string): Promise<boolean> {
+  inflight[kind] ??= exclusive(`${KEY[kind]}.refresh`, async () => {
     const tokens = getTokens(kind);
     if (!tokens) return false;
+    // Navbat kutilguncha boshqa oyna yangilab boʻlgan.
+    if (tokens.access_token !== staleAccess) return true;
     const res = await fetch(`/api/v1${REFRESH_PATH[kind]}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refresh_token: tokens.refresh_token }),
     });
+    // Server vaqtincha ishlamayapti (deploy, 429): refresh token hali yaroqli. Sessiya oʻchirilsa,
+    // har deployʼda xaridorlar chiqib ketib, qayta kirish uchun pullik SMS soʻrardi.
+    if (res.status >= 500 || res.status === 429) {
+      throw new ApiError("Server vaqtincha javob bermayapti, birozdan keyin qayta urinib koʻring", res.status);
+    }
     if (!res.ok) {
       setTokens(kind, null);
       return false;
     }
     setTokens(kind, await res.json());
     return true;
-  })().finally(() => delete inflight[kind]);
+  }).finally(() => delete inflight[kind]);
   return inflight[kind]!;
 }
 
@@ -70,7 +82,7 @@ export async function api<T = unknown>(path: string, options: Options = {}, retr
     body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   });
 
-  if (res.status === 401 && tokens && !retried && (await refresh(kind))) {
+  if (res.status === 401 && tokens && !retried && (await refresh(kind, tokens.access_token))) {
     return api<T>(path, options, true);
   }
   if (!res.ok) {
