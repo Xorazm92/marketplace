@@ -267,3 +267,57 @@ test("xaridor: asosiy manzil oʻchirilsa keyingisi asosiy boʻladi; buyurtmalar 
     for (const id of ids) expect((await request.post(`${API}/orders/${id}/cancel`, { headers: customer })).status()).toBeLessThan(300);
   });
 });
+
+test("admin mahsulot: ochiq sahifada saqlash yoki rasm yuklash sotilgan donani zaxiraga qaytarmaydi", async ({ page, request }) => {
+  await withProduct(request, { title: "Qoldiq sinovi", stock: 10 }, async (product, admin) => {
+    const saved = async () => (await (await request.get(`${API}/admin/products/${product.id}`, { headers: admin })).json()).stock_quantity;
+    await signInAdmin(page, request);
+    await page.goto(`/admin/products/${product.id}`);
+    const stock = page.getByLabel("Zaxira soni");
+    await expect(stock).toHaveValue("10");
+    // Sahifa ochiq turganda ikki dona sotildi.
+    expect((await request.put(`${API}/admin/products/${product.id}/stock`, { headers: admin, data: { stock_quantity: 8, expected_quantity: 10 } })).status()).toBe(200);
+
+    // Bu javoblarda yangi qoldiq (8) keladi, lekin admin uni koʻrmagan: maydonda hali 10.
+    await page.getByRole("button", { name: "Saqlash" }).click();
+    await expect(page.getByText("Saqlandi")).toBeVisible();
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    await page.locator('input[type="file"]').setInputFiles({ name: "a.png", mimeType: "image/png", buffer: png });
+    await expect(page.getByText("Rasm yuklandi")).toBeVisible();
+
+    await page.getByRole("button", { name: "Yangilash" }).click();
+    await expect(page.getByText(/Zaxira shu orada oʻzgardi|Zaxira shu orada o'zgardi/)).toBeVisible();
+    expect(await saved()).toBe(8);
+    // Endi haqiqiy qoldiq koʻrinadi va yangi son yoziladi.
+    await expect(stock).toHaveValue("8");
+    await stock.fill("12");
+    await page.getByRole("button", { name: "Yangilash" }).click();
+    await expect(page.getByText("Zaxira yangilandi")).toBeVisible();
+    expect(await saved()).toBe(12);
+  });
+});
+
+test("sessiya: boshqa oynada chiqilsa bu oyna ham mehmon boʻladi va qayta kirish mumkin", async ({ page, request, context }) => {
+  await signInUser(page, request, "+998961110007", "Ikki oyna");
+  await page.goto("/p/demo-3");
+  const main = page.getByRole("main");
+  await expect(page.getByRole("banner").getByRole("link", { name: /Ikki oyna|Profil/ }).first()).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/profile");
+  await other.getByRole("button", { name: "Chiqish" }).click();
+  await expect.poll(() => other.evaluate(() => localStorage.getItem("inbola.session"))).toBeNull();
+
+  await main.getByRole("button", { name: "Savatga qoʻshish" }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await expect(page.getByLabel(/Telefon/)).toBeVisible();
+  // Eski xato: sahifa xaridorni hali kirgan deb bilib, darhol orqaga qaytarardi.
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/login\?next=/);
+
+  // Boshqa oynada qayta kirilsa, bu oyna ham davom etadi.
+  await signInUser(other, request, "+998961110008", "Yangi kirgan");
+  await expect(page).toHaveURL(/\/p\/demo-3$/);
+  await main.getByRole("button", { name: "Savatga qoʻshish" }).click();
+  await expect(page.getByText("Savatga qoʻshildi")).toBeVisible();
+});

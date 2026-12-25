@@ -3,7 +3,7 @@
 export type SessionKind = "user" | "admin";
 type Tokens = { access_token: string; refresh_token: string };
 
-const KEY: Record<SessionKind, string> = { user: "inbola.session", admin: "inbola.admin" };
+export const KEY: Record<SessionKind, string> = { user: "inbola.session", admin: "inbola.admin" };
 const REFRESH_PATH: Record<SessionKind, string> = { user: "/auth/refresh", admin: "/admin/auth/refresh" };
 
 export class ApiError extends Error {

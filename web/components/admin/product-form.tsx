@@ -63,6 +63,9 @@ export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSa
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [stock, setStock] = useState(String(product?.stock_quantity ?? 0));
+  // Admin ekranda koʻrgan qoldiq. `current` dan olinmaydi: saqlash yoki rasm yuklash javobi uni yangilaydi,
+  // maydondagi son esa eski qoladi — shu orada sotilgan dona zaxiraga "qaytib" qolardi.
+  const [seenStock, setSeenStock] = useState(product?.stock_quantity ?? 0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const confirm = useConfirm();
@@ -107,23 +110,25 @@ export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSa
 
   // Server faqat biz koʻrgan qiymat hali oʻzgarmagan boʻlsa yozadi (expected_quantity): sahifa
   // ochiq turganda buyurtma tushgan boʻlsa, kiritilgan son sotilgan donani "qaytarib" qoʻymaydi.
+  const showStock = (fresh: AdminProduct) => {
+    setCurrent(fresh);
+    setSeenStock(fresh.stock_quantity ?? 0);
+    setStock(String(fresh.stock_quantity ?? 0));
+  };
   const saveStock = (event: React.FormEvent) => {
     event.preventDefault();
     run("stock", async () => {
       try {
-        setCurrent(
+        showStock(
           await adminApi<AdminProduct>(`/admin/products/${current!.id}/stock`, {
             method: "PUT",
-            body: { stock_quantity: Number(stock), expected_quantity: current!.stock_quantity ?? 0 },
+            body: { stock_quantity: Number(stock), expected_quantity: seenStock },
           }),
         );
       } catch (e) {
         // Rad etilgan boʻlsa ekrandagi eski son yangilanadi — admin haqiqiy qoldiqni koʻrib qayta kiritadi.
         const fresh = await adminApi<AdminProduct>(`/admin/products/${current!.id}`).catch(() => null);
-        if (fresh) {
-          setCurrent(fresh);
-          setStock(String(fresh.stock_quantity ?? 0));
-        }
+        if (fresh) showStock(fresh);
         throw e;
       }
     }, "Zaxira yangilandi");
