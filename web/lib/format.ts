@@ -14,11 +14,19 @@ export function formatDate(iso: string): string {
   return `${d.getDate()}-${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+// Oydagi yoshni oʻqiladigan koʻrinishga: 18 → "18 oy" ("1 yosh" emas — razmer notoʻgʻri tushunilardi), 30 → "2,5 yosh".
+function agePart(months: number): [string, string] {
+  if (months < 12 || (months < 24 && months % 12 !== 0)) return [String(months), "oy"];
+  return [`${Math.floor(months / 12)}${months % 12 === 6 ? ",5" : ""}`, "yosh"];
+}
+
 export function ageLabel(min: number | null, max: number | null): string | null {
-  const part = (m: number) => (m < 12 ? `${m} oy` : `${Math.floor(m / 12)} yosh`);
-  if (min == null && max == null) return null;
-  if (min != null && max != null) return `${part(min)} – ${part(max)}`;
-  return min != null ? `${part(min)}dan` : `${part(max!)}gacha`;
+  if (max == null) return min ? `${agePart(min).join(" ")}dan` : null;
+  if (!min) return `${agePart(max).join(" ")}gacha`;
+  const [from, fromUnit] = agePart(min);
+  const [to, toUnit] = agePart(max);
+  if (fromUnit !== toUnit) return `${from} ${fromUnit} – ${to} ${toUnit}`;
+  return from === to ? `${from} ${fromUnit}` : `${from}–${to} ${fromUnit}`;
 }
 
 export const ORDER_STATUS_LABEL: Record<string, string> = {
@@ -43,3 +51,17 @@ export const PAYMENT_METHOD_LABEL: Record<string, string> = {
   CLICK: "Click",
   CASH: "Naqd, yetkazganda",
 };
+
+// Faqat haqiqatan yoqilgan usullar aytiladi: kalitsiz muhitda "Payme, Click" deb vaʼda berilmaydi.
+export function paymentSummary(methods: string[]): string {
+  const online = methods.filter((m) => m !== "CASH").map((m) => PAYMENT_METHOD_LABEL[m] ?? m).join(", ");
+  const cash = methods.includes("CASH");
+  if (online && cash) return `${online} orqali yoki yetkazganda naqd toʻlaysiz`;
+  if (online) return `${online} orqali toʻlaysiz`;
+  return cash ? "Pulni mahsulotni olganda naqd berasiz" : "";
+}
+
+export function shippingSummary({ flat_fee, free_from }: { flat_fee: number; free_from: number }): string {
+  if (!flat_fee) return "Yetkazish bepul";
+  return `Yetkazish ${formatSum(flat_fee)}${free_from > 0 ? `, ${formatSum(free_from)}dan bepul` : ""}`;
+}

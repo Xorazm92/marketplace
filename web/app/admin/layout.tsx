@@ -50,7 +50,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <Link href="/admin" className="flex items-center gap-2 font-display text-2xl"><LogoMark className="h-8 w-8" />inbola admin</Link>
         <nav className="flex flex-wrap gap-1 md:flex-col">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} className={`rounded-lg px-3 py-2 font-semibold ${isActive(item.href) ? "bg-ink text-white" : "hover:bg-white"}`}>
+            <Link key={item.href} href={item.href} className={`rounded-lg px-3 py-2 font-semibold ${isActive(item.href) ? "bg-ink text-white" : "hover:bg-paper"}`}>
               {item.label}
             </Link>
           ))}

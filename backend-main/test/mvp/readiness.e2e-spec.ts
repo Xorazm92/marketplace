@@ -23,11 +23,17 @@ describe('prod tayyorgarligi (e2e)', () => {
       const first = await t.prisma.category.create({ data: { name: 'Oyinchoqlar', slug: 'oyinchoqlar', sort_order: 1 } });
       await t.prisma.category.create({ data: { name: 'Yashirin', slug: 'yashirin', sort_order: 0, is_active: false } });
       await t.prisma.product.createMany({
-        data: Array.from({ length: 40 }, (_, i) => ({ title: `M${i}`, slug: `m-${i}`, description: 'x', price: 1000, currency_id: product.currency_id, category_id: first.id, is_checked: 'APPROVED' as const })),
+        data: [
+          ...Array.from({ length: 40 }, (_, i) => ({ title: `M${i}`, slug: `m-${i}`, description: 'x', price: 1000, currency_id: product.currency_id, category_id: first.id, is_checked: 'APPROVED' as const })),
+          // Xaridorga ko'rinmaydigan mahsulotlar songa kirmaydi.
+          { title: 'Yashirin', slug: 'm-off', description: 'x', price: 1000, currency_id: product.currency_id, category_id: second.id, is_checked: 'APPROVED' as const, is_active: false },
+          { title: 'Kutilmoqda', slug: 'm-wait', description: 'x', price: 1000, currency_id: product.currency_id, category_id: second.id, is_checked: 'PENDING' as const },
+        ],
       });
 
       const res = await t.http().get('/api/v1/category').expect(200);
       expect(res.body.map((c: { id: number }) => c.id)).toEqual([first.id, second.id]);
+      expect(res.body.map((c: { product_count: number }) => c.product_count)).toEqual([40, 0]);
       // Bosh sahifa va katalog har ochilganda shu ro'yxatni so'raydi: unga butun katalog ilashmasin.
       expect(res.body[0]).not.toHaveProperty('products');
       expect(JSON.stringify(res.body).length).toBeLessThan(1000);

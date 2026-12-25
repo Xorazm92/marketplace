@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 
+import { PUBLIC_WHERE } from '../catalog/products.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -19,11 +20,14 @@ export class CategoryService {
   // Bosh sahifa va katalog har ochilganda shu ro'yxatni so'raydi. Ilgari unga har bo'limning
   // mahsulotlari (rasmlari bilan) ilashardi: Prisma `take` ni xotirada qo'llagani uchun butun
   // katalog o'qilardi — 20 ming mahsulotda javob ~2 soniya. Mahsulotlar: GET /products?category=.
+  // `product_count` — sotuvdagi mahsulotlar soni: do'kon bo'sh bo'limga havola bermasligi uchun.
   async findAll() {
-    return await this.prisma.category.findMany({
+    const rows = await this.prisma.category.findMany({
       where: { is_active: true },
       orderBy: [{ sort_order: 'asc' }, { id: 'asc' }],
+      include: { _count: { select: { products: { where: PUBLIC_WHERE } } } },
     });
+    return rows.map(({ _count, ...category }) => ({ ...category, product_count: _count.products }));
   }
 
   // Admin uchun: yashirilganlari ham (aks holda yashirilgan bo'limni qaytarib bo'lmasdi) va mahsulot soni.

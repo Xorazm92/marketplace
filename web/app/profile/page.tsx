@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AccountNav } from "@/components/account-nav";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
@@ -8,7 +8,7 @@ import type { Address, User } from "@/lib/types";
 import { AddressForm, AddressLine } from "@/components/address-form";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
-import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
+import { Button, cardStyles, ErrorNote, Field, inputStyles } from "@/components/ui";
 
 function Profile() {
   const router = useRouter();
@@ -54,11 +54,11 @@ function Profile() {
   };
 
   return (
-    <div className="grid gap-8 md:grid-cols-2">
+    <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
       <section className="space-y-4">
-        <h2 className="text-2xl font-bold">Maʼlumotlar</h2>
-        <p className="text-ink-soft">{user?.phone_number}</p>
-        <form onSubmit={save} className="space-y-3">
+        <h2 className="text-xl font-bold sm:text-2xl">Maʼlumotlar</h2>
+        <form onSubmit={save} className={`${cardStyles} space-y-4 p-5`}>
+          <p className="flex justify-between gap-4 border-b border-line pb-4 text-sm"><span className="text-ink-soft">Telefon</span><span className="font-semibold">{user?.phone_number}</span></p>
           <Field label="Ism">
             <input className={inputStyles} value={form.first_name} onChange={(e) => { setForm({ ...form, first_name: e.target.value }); setSaved(false); }} required maxLength={60} />
           </Field>
@@ -70,13 +70,10 @@ function Profile() {
             {saved && <span className="text-sm font-semibold text-block-green">Saqlandi</span>}
           </div>
         </form>
-        <div className="flex gap-3 pt-4">
-          <Link href="/orders" className="font-semibold text-ink underline underline-offset-4 hover:text-accent">Buyurtmalarim</Link>
-          <button className="font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/"); }}>Chiqish</button>
-        </div>
+        <button className="font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/"); }}>Chiqish</button>
       </section>
-      <section className="space-y-3">
-        <h2 className="text-2xl font-bold">Manzillar</h2>
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold sm:text-2xl">Manzillar</h2>
         {addresses.map((address) => editingId === address.id ? (
           <AddressForm
             key={address.id}
@@ -85,7 +82,7 @@ function Profile() {
             onCancel={() => setEditingId(null)}
           />
         ) : (
-          <div key={address.id} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+          <div key={address.id} className={`${cardStyles} space-y-3 p-5`}>
             <AddressLine address={address} />
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
               {address.is_main ? <span className="text-block-green">Asosiy manzil</span> : <button className="hover:underline" onClick={() => makeMain(address.id)}>Asosiy qilish</button>}
@@ -97,7 +94,7 @@ function Profile() {
         {adding ? (
           <AddressForm onSaved={(a) => { setAddresses((list) => [a, ...list]); setAdding(false); }} onCancel={() => setAdding(false)} />
         ) : (
-          <button className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setAdding(true)}>Manzil qoʻshish</button>
+          <Button variant="secondary" onClick={() => setAdding(true)}>Manzil qoʻshish</Button>
         )}
         <ErrorNote>{error}</ErrorNote>
       </section>
@@ -109,6 +106,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl sm:text-4xl">Profil</h1>
+      <AccountNav />
       <RequireUser>
         <Profile />
       </RequireUser>

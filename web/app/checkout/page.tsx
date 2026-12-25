@@ -6,9 +6,17 @@ import { api, errorText } from "@/lib/client-api";
 import { formatSum, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { Address, CartResponse, Order, PaymentMethod } from "@/lib/types";
 import { AddressForm, AddressLine } from "@/components/address-form";
+import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
-import { Button, ButtonLink, Empty, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
+import { Button, ButtonLink, cardStyles, Empty, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
+
+const METHOD_HINT: Record<string, string> = {
+  PAYME: "Buyurtmadan keyin toʻlov sahifasi ochiladi",
+  CLICK: "Buyurtmadan keyin toʻlov sahifasi ochiladi",
+  CASH: "Pulni mahsulotni olganda berasiz",
+};
+const option = (selected: boolean) => `flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition ${selected ? "border-ink bg-paper" : "border-line bg-white hover:border-[#b8b8b8]"}`;
 
 function Checkout() {
   const router = useRouter();
@@ -86,13 +94,13 @@ function Checkout() {
   };
 
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-      <div className="space-y-8">
+    <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:gap-10">
+      <div className="space-y-10">
         <section className="space-y-3">
-          <h2 className="text-2xl font-bold">Qayerga yetkazamiz</h2>
+          <h2 className="text-xl font-bold sm:text-2xl">Qayerga yetkazamiz</h2>
           {addresses.map((address) => (
-            <label key={address.id} className={`flex cursor-pointer gap-3 rounded-2xl border-2 bg-white p-4 ${addressId === address.id ? "border-ink" : "border-line"}`}>
-              <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} className="mt-1 accent-[#2f6bff]" />
+            <label key={address.id} className={option(addressId === address.id)}>
+              <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} className="mt-1 h-4 w-4 shrink-0 accent-ink" />
               <AddressLine address={address} />
             </label>
           ))}
@@ -111,37 +119,42 @@ function Checkout() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-2xl font-bold">Toʻlov usuli</h2>
+          <h2 className="text-xl font-bold sm:text-2xl">Toʻlov usuli</h2>
           {methods.map((m) => (
-            <label key={m} className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-4 font-semibold ${method === m ? "border-ink" : "border-line"}`}>
-              <input type="radio" name="method" checked={method === m} onChange={() => setMethod(m)} className="accent-[#2f6bff]" />
-              {PAYMENT_METHOD_LABEL[m] ?? m}
+            <label key={m} className={option(method === m)}>
+              <input type="radio" name="method" checked={method === m} onChange={() => setMethod(m)} className="mt-1 h-4 w-4 shrink-0 accent-ink" />
+              <span>
+                <span className="font-semibold">{PAYMENT_METHOD_LABEL[m] ?? m}</span>
+                {METHOD_HINT[m] && <span className="block text-sm text-ink-soft">{METHOD_HINT[m]}</span>}
+              </span>
             </label>
           ))}
           {!methods.length && <ErrorNote>Hozir toʻlov usullari mavjud emas. Birozdan keyin urinib koʻring.</ErrorNote>}
         </section>
 
-        <Field label="Izoh kuryer uchun">
+        <Field label="Kuryer uchun izoh" hint="Majburiy emas: moʻljal, qulay vaqt">
           <textarea className={inputStyles} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} rows={2} />
         </Field>
       </div>
 
-      <aside className="h-fit space-y-4 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-5">
-        <ul className="space-y-1 text-sm">
+      <aside className={`${cardStyles} h-fit space-y-4 p-5 shadow-[0_2px_12px_rgba(34,34,34,0.08)] lg:sticky lg:top-24`}>
+        <h2 className="text-lg font-bold">Buyurtmangiz</h2>
+        <ul className="max-h-80 space-y-3 overflow-y-auto text-sm">
           {cart.items.map((item) => (
-            <li key={item.id} className="flex justify-between gap-2">
-              <span>{item.product.title} × {item.quantity}</span>
-              <span className="shrink-0">{formatSum(Number(item.product.price) * item.quantity)}</span>
+            <li key={item.id} className="flex items-center gap-3">
+              <ProductImage src={item.product.product_image[0]?.url} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+              <span className="min-w-0 flex-1 leading-snug">{item.product.title} × {item.quantity}</span>
+              <span className="shrink-0 font-semibold">{formatSum(Number(item.product.price) * item.quantity)}</span>
             </li>
           ))}
         </ul>
-        <div className="space-y-1 border-t border-line pt-3">
+        <div className="space-y-2 border-t border-line pt-4">
           <div className="flex justify-between"><span>Mahsulotlar</span><span>{formatSum(cart.total_amount)}</span></div>
           <div className="flex justify-between"><span>Yetkazish</span><span>{shippingFee ? formatSum(shippingFee) : "Bepul"}</span></div>
           <div className="flex justify-between text-lg"><span>Jami</span><span className="font-bold">{formatSum(cart.total_amount + shippingFee)}</span></div>
         </div>
         {shipping.free_from > 0 && shippingFee > 0 && (
-          <p className="text-sm text-ink-soft">{formatSum(shipping.free_from)} dan boshlab yetkazish bepul.</p>
+          <p className="text-sm text-ink-soft">{formatSum(shipping.free_from)}dan boshlab yetkazish bepul.</p>
         )}
         <ErrorNote>{error}</ErrorNote>
         <Button className="w-full" onClick={placeOrder} disabled={busy || !addressId || !method}>

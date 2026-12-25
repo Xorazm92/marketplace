@@ -35,7 +35,7 @@ export default function AdminProductsPage() {
       </div>
       <div className="flex flex-wrap gap-2">
         <input className={`${inputStyles} max-w-xs`} placeholder="Nomi yoki SKU" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
-        <select className={`${inputStyles} w-auto`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+        <select className={`${inputStyles} w-auto!`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="all">Hammasi</option>
           <option value="active">Sotuvda</option>
           <option value="inactive">Yashirilgan</option>

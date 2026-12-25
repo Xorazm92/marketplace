@@ -39,7 +39,10 @@ export type ReviewStats = { average: number | null; count: number; distribution:
 
 export type Page<T> = { items: T[]; total: number; page: number; limit: number; pages: number };
 
-export type Category = { id: number; name: string; slug: string; description: string | null; is_active: boolean; sort_order: number };
+// `product_count` — faqat ochiq roʻyxatda (GET /category): sotuvdagi mahsulotlar soni.
+export type Category = { id: number; name: string; slug: string; description: string | null; is_active: boolean; sort_order: number; product_count?: number };
+// Boʻsh boʻlimga havola berilmaydi. Son kelmasa (eski backend, deploy oraligʻi) — boʻlim koʻrsatiladi.
+export const hasProducts = (category: Category) => category.product_count !== 0;
 
 export type User = { id: number; phone_number: string; first_name: string; last_name: string; email: string | null };
 

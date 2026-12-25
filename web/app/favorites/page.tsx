@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import type { Product } from "@/lib/types";
+import { AccountNav } from "@/components/account-nav";
 import { ProductGrid } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
@@ -40,6 +41,7 @@ export default function FavoritesPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-3xl sm:text-4xl">Sevimlilar</h1>
+      <AccountNav />
       <RequireUser>
         <Favorites />
       </RequireUser>

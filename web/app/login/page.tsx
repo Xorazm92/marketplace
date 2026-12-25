@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import type { User } from "@/lib/types";
+import { LogoMark } from "@/components/logo";
 import { useSession } from "@/components/session";
 import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
 
@@ -32,12 +33,19 @@ function LoginForm() {
   };
 
   // Server bitta raqamga daqiqasiga bitta kod yuboradi (OtpService) — tugma shu vaqtda oʻchiq turadi.
+  // Qolgan vaqt tugash paytidan hisoblanadi: xaridor SMS ilovasiga oʻtganda brauzer taymerlarni sekinlashtiradi
+  // va "har soniyada bittadan kamaytirish" bir daqiqa oʻtgan boʻlsa ham tugmani oʻchiq ushlab turardi.
+  const [resendAt, setResendAt] = useState(0);
   const [wait, setWait] = useState(0);
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!resendAt) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      setWait(left);
+      if (!left) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendAt]);
 
   const sendCode = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -48,6 +56,7 @@ function LoginForm() {
       setStep("code");
       setCode("");
       setWait(60);
+      setResendAt(Date.now() + 60_000);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -73,8 +82,12 @@ function LoginForm() {
   };
 
   return (
-    <div className="mx-auto max-w-sm space-y-6 pt-6">
-      <h1 className="text-3xl sm:text-4xl">Kirish</h1>
+    <div className="mx-auto max-w-md space-y-6 rounded-3xl sm:my-8 sm:border sm:border-line sm:p-10">
+      <div className="space-y-3 text-center">
+        <LogoMark className="mx-auto h-14 w-14" />
+        <h1 className="text-3xl sm:text-4xl">Kirish</h1>
+        {step === "phone" && <p className="text-ink-soft">Savat, sevimlilar va buyurtmalaringiz bitta raqamda saqlanadi. Parol shart emas.</p>}
+      </div>
       {step === "phone" ? (
         <form onSubmit={sendCode} className="space-y-4">
           <Field label="Telefon raqam" hint="Raqamingizga 6 xonali kod yuboramiz">
@@ -85,7 +98,7 @@ function LoginForm() {
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-4">
-          <p className="text-ink-soft">
+          <p className="text-center text-ink-soft">
             Kod {phone} raqamiga yuborildi.{" "}
             <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setStep("phone")}>Raqamni oʻzgartirish</button>
           </p>
