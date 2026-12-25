@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, getTokens, setTokens } from "@/lib/client-api";
+import { api, getTokens, KEY, setTokens } from "@/lib/client-api";
 import type { CartResponse, Product, User } from "@/lib/types";
 
 type Session = {
@@ -58,8 +58,20 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setFavorites(new Set());
       }
     };
+    // Boshqa oynada chiqilgan yoki kirilgan (`storage` faqat boshqa oynalarga keladi; key null — hammasi tozalangan).
+    // Kuzatilmasa, bu oyna xaridorni hali kirgan deb biladi va kirish sahifasi uni darhol orqaga qaytaradi.
+    // Token yangilanishi (eski qiymat bor) — oʻsha xaridor, qayta yuklash shart emas.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== KEY.user) return;
+      if (event.oldValue === null && getTokens("user")) load();
+      else onChange();
+    };
     window.addEventListener("inbola:user-session", onChange);
-    return () => window.removeEventListener("inbola:user-session", onChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("inbola:user-session", onChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, [load]);
 
   const value: Session = {
