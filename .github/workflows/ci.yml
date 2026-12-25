@@ -1,5 +1,6 @@
 # Bu qadamlar lokal `bash scripts/verify-all.sh --docker` bilan bir xil: workflow o'zgarsa,
 # skript ham o'zgarsin (GitHub Actions ishlamay qolganda yagona dalil — o'sha skript).
+# Istisno: server-setup faqat shu yerda — u mashinaning o'zini sozlaydi (cron, /etc/letsencrypt).
 name: CI
 
 on:
@@ -122,6 +123,56 @@ jobs:
         run: |
           bad=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v -E '\.example$' || true)
           [ -z "$bad" ] || { echo "Kuzatilayotgan env fayllar: $bad"; exit 1; }
+
+  # Birinchi o'rnatish, oddiy deploy, zaxira va tiklash — haqiqiy Ubuntu'da, prod compose fayli bilan.
+  # Haqiqiy serverdan farqi: sertifikat o'zi imzolangan, domen /etc/hosts da, SMS kaliti soxta.
+  server-setup:
+    runs-on: ubuntu-latest
+    env:
+      DOMAIN: inbola.test
+      SELF_SIGNED: "1"
+      SUPPORT_PHONE: "+998 71 200 00 00"
+      ESKIZ_EMAIL: ci@example.com
+      # Maxsus belgilar ataylab: .env.prod ni compose ham, bash ham bir xil o'qishi kerak.
+      ESKIZ_PASSWORD: 'a$b #c&d "e"'
+      SMS_FROM: "4546"
+      SHIPPING_FLAT_FEE: "20000"
+      FREE_SHIPPING_FROM: "0"
+      PAYME_MERCHANT_ID: ""
+      CLICK_SERVICE_ID: ""
+      ADMIN_PHONE: "+998901112233"
+      ADMIN_PASSWORD: ci-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "127.0.0.1 $DOMAIN" | sudo tee -a /etc/hosts
+      - name: Birinchi o'rnatish
+        run: sudo -E bash scripts/setup-server.sh
+      - name: Sozlamalar buzilmagan va himoyalangan
+        run: |
+          [ "$(stat -c '%a %U' .env.prod)" = "600 $USER" ]
+          [ "$(docker exec inbola-backend-1 printenv ESKIZ_PASSWORD)" = "$ESKIZ_PASSWORD" ]
+          [ "$(. ./.env.prod; printf %s "$ESKIZ_PASSWORD")" = "$ESKIZ_PASSWORD" ]
+          curl -fsSk -o /dev/null -H 'content-type: application/json' "https://$DOMAIN/api/v1/admin/auth/login" \
+            -d "{\"phone_number\":\"$ADMIN_PHONE\",\"password\":\"$ADMIN_PASSWORD\"}"
+      - name: Qayta ishga tushirish hech narsani buzmaydi
+        run: |
+          before=$(sha256sum .env.prod)
+          sudo -E bash scripts/setup-server.sh | tee second.log
+          [ "$before" = "$(sha256sum .env.prod)" ]
+          grep -q "admin bor (1)" second.log
+      - name: Zaxiradan tiklash
+        run: |
+          backup=$(ls -d backups/*/ | tail -n 1)
+          sql() { docker exec inbola-postgres-1 psql -U inbola -d inbola_marketplace -Atc "$1"; }
+          before=$(sql 'select count(*) from region')
+          [ "$before" -gt 0 ]
+          sql "insert into region (name, \"updatedAt\") values ('Zaxiradan keyin', now())"
+          echo tiklash | bash scripts/restore.sh "$backup"
+          [ "$(sql 'select count(*) from region')" = "$before" ]
+          INSECURE=1 bash scripts/smoke.sh "https://$DOMAIN"
+      - name: Loglar
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=100
 
   # Toza klondan image build: lokalda mavjud bo'lgan (repoda yo'q) fayllarga tayanib qolgan
   # Dockerfile shu yerda yiqiladi (web/Dockerfile bilan shunday bo'lgan).

@@ -2,7 +2,8 @@
 
 Bitta VPS'da: `postgres` + `backend` (NestJS) + `web` (Next.js) + `nginx` (TLS).
 Fayllar: `docker-compose.prod.yml`, `deploy/nginx/default.conf.template`,
-`scripts/deploy.sh`, `scripts/backup.sh`, `scripts/restore.sh`.
+`scripts/setup-server.sh` (birinchi o'rnatish), `scripts/deploy.sh`, `scripts/smoke.sh`,
+`scripts/backup.sh`, `scripts/restore.sh`.
 
 > **Tekshirilganlik holati (2026-11-27).** Lokal mashinada `docker compose` (v5.8) bilan shu
 > fayldagi to'liq stek ko'tarildi (o'z-o'zidan imzolangan sertifikat, 8080/8443 portlari):
@@ -16,10 +17,27 @@ Fayllar: `docker-compose.prod.yml`, `deploy/nginx/default.conf.template`,
 > Skriptlarni boshqa env fayl yoki override bilan sinash (standart — `.env.prod`):
 > `ENV_FILE=/yo'l/env COMPOSE_OVERRIDE=/yo'l/override.yml COMPOSE_PROJECT_NAME=staging bash scripts/deploy.sh`
 
-## 1. Server tayyorlash (bir marta)
+## 0. Tez yo'l: bitta skript
 
-Talablar: Ubuntu 22.04/24.04, 2 GB RAM, 20 GB disk, domen A-yozuvi server IP'siga.
+Talablar: Ubuntu 22.04/24.04, 2 GB RAM, 20 GB disk, 80 va 443 portlar ochiq, domen A-yozuvi server
+IP'siga. Qo'l ostida: Eskiz email va paroli, admin telefoni va paroli (12+ belgi), yetkazish narxi;
+bo'lsa — Payme/Click kalitlari.
 
+```bash
+sudo mkdir -p /opt/inbola && sudo chown "$USER" /opt/inbola
+git clone https://github.com/Xorazm92/marketplace.git /opt/inbola && cd /opt/inbola
+sudo bash scripts/setup-server.sh
+```
+
+Skript savol beradi, so'ng o'zi bajaradi: swap (xotira kam bo'lsa), Docker, `.env.prod` (secret'lar
+tasodifiy), Let's Encrypt, deploy, hududlar va bo'limlar, birinchi admin, kunlik zaxira va sertifikat
+cron'i, tutun sinovi. Yarmida uzilsa — qayta ishga tushiring. U tugagach 1- va 2-bo'limlar kerak emas:
+ular shu qadamlarning qo'lda bajariladigan ko'rinishi.
+
+CI (`server-setup`) buni har o'zgarishda toza Ubuntu'da boshidan oxirigacha o'tkazadi, tiklash bilan
+birga. Faqat haqiqiy domen, Let's Encrypt, SMS va to'lov kalitlari u yerda sinalmaydi.
+
+## 1. Server tayyorlash (qo'lda)
 ```bash
 # Docker va compose plugin
 curl -fsSL https://get.docker.com | sh
@@ -44,7 +62,7 @@ sudo mkdir -p /var/www/certbot
 echo '0 4 * * * certbot renew --webroot -w /var/www/certbot --quiet && docker compose -f /opt/inbola/docker-compose.prod.yml exec nginx nginx -s reload' | sudo crontab -
 ```
 
-## 2. Birinchi deploy
+## 2. Birinchi deploy (qo'lda)
 
 ```bash
 cd /opt/inbola
@@ -81,6 +99,7 @@ Kabinetlarda ko'rsatiladigan manzillar:
 
 ```bash
 cd /opt/inbola && git pull && bash scripts/deploy.sh
+bash scripts/smoke.sh https://<domen>     # sahifalar, API, sarlavhalar, yopiq manzillar
 ```
 
 `deploy.sh` har safar avval zaxira oladi. Migratsiya faqat oldinga yuradi
