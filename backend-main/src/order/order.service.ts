@@ -125,6 +125,10 @@ export class OrderService implements OnModuleInit, OnModuleDestroy {
       }
 
       const shipping_amount = this.shippingFee(total_amount);
+      // Tiyindan kichik farq — kasr sonlarni turli tartibda qo'shish natijasi, narx o'zgarishi emas.
+      if (dto.expected_total != null && Math.abs(total_amount + shipping_amount - dto.expected_total) >= 0.01) {
+        throw new ConflictException("Narx o'zgardi. Yangi summani tekshirib, qayta tasdiqlang");
+      }
       const created = await tx.order.create({
         data: {
           order_number,

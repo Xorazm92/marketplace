@@ -135,6 +135,33 @@ test("buyurtma: notoʻgʻri raqam — «topilmadi»; toʻlov sahifasidan «Orqag
   });
 });
 
+test("rasmiylashtirish: sahifa ochiq turganda narx oʻzgarsa, buyurtma yangi summa koʻrsatilgandan keyingina ochiladi", async ({ page, request }) => {
+  const customer = bearer(await signInUser(page, request, "+998961110009", "Narx"));
+  await withProduct(request, { title: "Narx sinovi", stock: 3 }, async (product, admin) => {
+    await addAddress(request, customer, "Mustaqillik 9");
+    await addToCart(request, customer, product.id);
+    await page.goto("/checkout");
+    await page.getByLabel(/Naqd/).check();
+    const submit = page.getByRole("button", { name: "Buyurtma berish" });
+    await expect(submit).toBeEnabled();
+    expect((await request.patch(`${API}/admin/products/${product.id}`, { headers: admin, data: { price: 15_000 } })).status()).toBe(200);
+
+    const orders = async () => (await (await request.get(`${API}/orders`, { headers: customer })).json()).items;
+    await submit.click();
+    // 10 000 → 15 000, yetkazish 20 000.
+    const alert = page.getByRole("main").getByRole("alert");
+    await expect(alert).toContainText(/avval 30\s000.*endi 35\s000/);
+    await expect(page).toHaveURL(/\/checkout$/);
+    expect(await orders()).toHaveLength(0);
+
+    await submit.click();
+    await expect(page).toHaveURL(/\/orders\/\d+/);
+    const [order] = await orders();
+    expect(order.final_amount).toBe(35_000);
+    expect((await request.post(`${API}/orders/${order.id}/cancel`, { headers: customer })).status()).toBeLessThan(300);
+  });
+});
+
 test("admin roʻyxatlari: kechikkan javob yangisini bosmaydi; filtr va qidiruv «Orqaga» da saqlanadi, menyu tozalaydi", async ({ page, request }) => {
   const customer = bearer(await signInUser(page, request, "+998961110005", "Roʻyxat"));
   const address_id = await addAddress(request, customer, "Amir Temur 1");

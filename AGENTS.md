@@ -11,6 +11,7 @@ O'lchanadigan tayyorlik mezonlari: `docs/QUALITY_BAR.md`.
 - **Izoh NEGA ni yozadi, NIMA ni emas.** Kod ifodalay olmaydigan cheklovni yozing.
 - **Narx, chegirma, yetkazish summasi faqat serverda hisoblanadi.** Mijoz
   faqat `product_id` va `quantity` yuboradi; narx `Product.price` dan olinadi.
+  `expected_total` (xaridor ko'rgan summa) faqat solishtiriladi: farq qilsa 409, hisobga kirmaydi.
 - **To'lov holati faqat imzosi tekshirilgan provider callback'idan o'zgaradi.**
   Payme — Basic auth, Click/Uzum — imzo, taqqoslash `timingSafeEqual` bilan.
   Mijoz yoki URL parametri to'lovni "PAID" qila olmaydi.

@@ -32,6 +32,32 @@ describe('buyurtmalar (e2e)', () => {
     expect((await t.prisma.inventory.findFirst())!.stock_quantity).toBe(3);
   });
 
+  it("xaridor ko'rgan summa eskirgan bo'lsa buyurtma yaratilmaydi; yuborilgan son narxni belgilamaydi", async () => {
+    const { product, region } = await seedCatalog(t, { stock: 5 });
+    const user = await loginUser(t);
+    const address_id = await createAddress(t, user.access_token, region.id);
+    const order = (expected_total?: unknown) =>
+      t.http().post('/api/v1/orders').set('Authorization', `Bearer ${user.access_token}`)
+        .send({ items: [{ product_id: product.id, quantity: 2 }], address_id, payment_method: 'CASH', expected_total });
+    const stock = async () => (await t.prisma.inventory.findUniqueOrThrow({ where: { product_id: product.id } })).stock_quantity;
+
+    // Sahifa 215 000 ni ko'rsatib turganda narx oshdi, keyin tushdi: ikkalasida ham avval yangi summa ko'rsatiladi.
+    for (const price of [120000, 90000]) {
+      await t.prisma.product.update({ where: { id: product.id }, data: { price } });
+      await order(215000).expect(409);
+    }
+    await order(1).expect(409);
+    await order('abc').expect(400);
+    // Rad etilgan urinish iz qoldirmaydi: zaxira ham, uning tarixi ham.
+    expect([await stock(), await t.prisma.order.count(), await t.prisma.inventoryMovement.count()]).toEqual([5, 0, 0]);
+
+    const ok = await order(195000).expect(201);
+    expect(ok.body.final_amount).toBe(195000);
+    // Maydonsiz so'rov (eski ochiq sahifa) avvalgidek ishlaydi.
+    await order().expect(201);
+    expect(await stock()).toBe(1);
+  });
+
   it('FREE_SHIPPING_FROM dan yuqori summada yetkazish bepul', async () => {
     const { product, addressId, order } = await setup(10, 300000);
     const res = await order({ items: [{ product_id: product.id, quantity: 2 }], address_id: addressId, payment_method: 'CASH' }).expect(201);
