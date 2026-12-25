@@ -16,7 +16,7 @@ brauzerda hisoblangan uslublar. Tokenlar: `web/app/globals.css`.
 | `paper` | `#faf8f5` | iliq fon: boʻsh holat, hover, rasm oʻrni |
 | `line` | `#e1e3df` | ingichka ajratgichlar |
 | `accent` | `#e8590c` | qidiruv tugmasi (ikonka, 3:1). Kichik matn foni emas — oq matn bilan AA'ga yetmaydi |
-| `accent-soft` | `#fdebd2` | aksiya boʻlimi, xavfsizlik ogohlantirishi |
+| `accent-soft` | `#fdebd2` | bosh ekran paneli, aksiya boʻlimi, xavfsizlik ogohlantirishi |
 | `price` | `#0f743b` | chegirmadagi narx, "Omborda bor" |
 | `block-red` | `#c4321d` | xato, toʻla yurakcha |
 | footer | `#232347` | toʻq koʻk footer |
@@ -29,19 +29,32 @@ brauzerda hisoblangan uslublar. Tokenlar: `web/app/globals.css`.
 
 ## Komponentlar
 
-- **Header** (`site-header.tsx`): logo · qidiruv (48px, `rounded-full`, 2px toʻq chegara, ichida
-  toʻq sariq dumaloq tugma) · Kirish · yurakcha (sevimlilar) · savat. Ostida boʻlimlar qatori (telefonda suriladi).
+- **Header** (`site-header.tsx`): bitta qator, tepada yopishib turadi: logo · qidiruv (48px, `rounded-full`, 2px toʻq
+  chegara, ichida toʻq sariq dumaloq tugma) · Kirish/ism · yurakcha · savat. Ostida boʻlimlar qatori — u sahifa bilan
+  suriladi. Mahsuloti yoʻq boʻlim hech qayerda koʻrsatilmaydi (`hasProducts`).
+- **Pastki menyu** (`mobile-tab-bar.tsx`): faqat telefonda. Mahsulot sahifasi, rasmiylashtirish va adminkada yoʻq —
+  u yerda ekran pasti asosiy tugmaniki.
+- **Bosh ekran** (`app/page.tsx`): `accent-soft` panel + turli boʻlimlardan 5 ta haqiqiy mahsulot fotosi narxi bilan.
 - **Tugmalar** (`ui.tsx`): `rounded-full`; asosiy — `bg-ink` oq matn; ikkinchi darajali — oq, 2px toʻq chegara.
-  Bosilganda biroz kattalashadi.
+  Bosilganda biroz kattalashadi. Miqdor — `QuantityStepper` (− son +), tanlash roʻyxati emas.
+- **Ikonkalar** (`icons.tsx`): bitta chiziqli toʻplam, `currentColor`. Emoji va boshqa toʻplam aralashtirilmaydi.
 - **Mahsulot kartasi** (`product-card.tsx`): chegarasiz, kvadrat foto (`rounded-lg`), chap tepada
   "Chegirma" nishoni, oʻng tepada yurakcha (kompyuterda ustiga olib borilganda, telefonda doim).
-  Ostida: nom (bir qator), reyting `4.5 ★★★★★ (2) · 3–7 yosh`, narx (chegirmada yashil) + eski narx + foiz.
-- **Boʻlim kartochkalari** (`category-tiles.tsx`): 4:5 foto — boʻlimdagi birinchi mahsulot rasmi; rasm
-  boʻlmasa rangli fon va bosh harf.
-- **Yosh tanlovi** (`age-picker.tsx`): rangli doiralar ichida serif raqam.
-- **Filtrlar** (katalog): pill tugmalar; tanlangan — toʻq.
-- **Mahsulot sahifasi**: chapda galereya (kichik rasmlar ustun), oʻngda narx → nom → reyting →
-  ombor → savat (toʻq pill) → sevimlilar (oq pill) → "Mahsulot haqida" → tavsif.
+  Ostida: narx (chegirmada yashil) + eski narx + `−23%`, nom (ikki qatorgacha), reyting va yosh. Birinchi ekrandagi
+  rasmlar `eager`, qolgani `lazy`.
+- **Boʻlim kartochkalari** (`category-tiles.tsx`): boʻlimdagi mahsulot fotosi; foto boʻlmasa rangli fon va boʻlim
+  ikonkasi. Katalogda kichik dumaloq koʻrinishi.
+- **Yosh tanlovi** (`age-picker.tsx`): rangli doiralar ichida serif raqam. Yosh yozuvi faqat `ageLabel` orqali:
+  2 yoshgacha oylarda (`3–18 oy`), keyin yoshda (`2,5 yosh`).
+- **Filtrlar** (katalog): pill tugmalar; tanlangan — toʻq. Qoʻllangan filtrlar ustida alohida olib tashlanadigan
+  yorliqlar; tartib tanlanishi bilan qoʻllanadi. Hech narsa topilmasa — ommabop mahsulotlar.
+- **Mahsulot sahifasi**: chapda galereya (kichik rasmlar ustun, surish, strelkalar, `1 / 5`, bosilsa toʻliq ekran),
+  oʻngda narx → nom → reyting va ombor → miqdor va savat (toʻq pill) → sevimlilar (oq pill) → yetkazish va toʻlov
+  shartlari (serverdan) → "Mahsulot haqida" → tavsif. Pastda sharhlar taqsimoti va oʻxshash mahsulotlar.
+  Telefonda savat tugmasi ekrandan chiqsa, pastda yopishqoq panel paydo boʻladi.
+- **Buyurtma holati** (`order-status.tsx`): chiziq bilan ulangan 5 ta doira; oʻtilgani toʻq va belgili.
+- **Tasdiqlash oynasi** (`confirm-dialog.tsx`, `useConfirm()`): qaytarib boʻlmaydigan amal oldidan. Sarlavha — savol, ostida oqibati,
+  tugmalar — «Ortga» (fokus shunda) va amal nomi. Brauzerning `confirm()` i ishlatilmaydi: Telegram va Instagram ichida u koʻrinmaydi.
 
 ## Qoidalar
 

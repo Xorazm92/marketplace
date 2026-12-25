@@ -1,15 +1,20 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { ProductForm } from "@/components/admin/product-form";
 import { ErrorNote, Spinner } from "@/components/ui";
-import { errorText } from "@/lib/client-api";
+import { errorText, isId } from "@/lib/client-api";
 import type { AdminProduct } from "@/lib/types";
 
 export default function EditProductPage() {
   const { id } = useParams<{ id: string }>();
+  if (!isId(id)) notFound();
+  return <EditProduct id={id} />;
+}
+
+function EditProduct({ id }: { id: string }) {
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -19,7 +24,7 @@ export default function EditProductPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl sm:text-4xl">{product.title}</h1>
-      <ProductForm product={product} />
+      <ProductForm product={product} onSaved={setProduct} />
     </div>
   );
 }

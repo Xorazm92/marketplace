@@ -3,12 +3,20 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { adminApi, useAdmin } from "./admin-session";
+import { useConfirm } from "@/components/confirm-dialog";
 import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
 import { ProductImage } from "@/components/product-card";
 import { errorText } from "@/lib/client-api";
 import type { AdminProduct, Category } from "@/lib/types";
 
 type Brand = { id: number; name: string };
+// Xabar oʻzi tegishli boʻlim ostida chiqadi: zaxira yoki rasm xatosi uzun formaning oxirida koʻrinmay qolardi.
+type Notice = { at: "form" | "stock" | "images"; text: string; failed: boolean };
+
+// Serverdagi chegara (multer.config.ts). Oldindan tekshiriladi: server javobi ingliz tilida va 5 MB dan
+// katta fayl behuda yuklanardi.
+const MAX_IMAGE = 5 * 1024 * 1024;
+const MAX_IMAGES = 10;
 
 const empty = {
   title: "", description: "", short_description: "", price: "", original_price: "", category_id: "", brand_id: "", sku: "",
@@ -46,18 +54,18 @@ function toPayload(f: typeof empty, editing: boolean, withPrice: boolean) {
   };
 }
 
-export function ProductForm({ product }: { product?: AdminProduct }) {
+export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSaved?: (product: AdminProduct) => void }) {
   const router = useRouter();
   // Moderator kontentni tahrirlaydi; narx, zaxira va oʻchirish — admin ishi (toʻsiq serverda).
   const moderator = useAdmin().admin?.role === "MODERATOR";
   const [form, setForm] = useState(product ? toForm(product) : empty);
   const [current, setCurrent] = useState(product);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [categories, setCategories] = useState<Category[] | null>(null);
   const [brands, setBrands] = useState<Brand[]>([]);
   const [stock, setStock] = useState(String(product?.stock_quantity ?? 0));
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const confirm = useConfirm();
 
   useEffect(() => {
     adminApi<Category[]>("/category").then(setCategories).catch(() => undefined);
@@ -67,18 +75,17 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
   const set = (key: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = e.target as HTMLInputElement;
     setForm((f) => ({ ...f, [key]: target.type === "checkbox" ? target.checked : target.value }));
-    setMessage("");
+    setNotice(null);
   };
 
-  const run = async (action: () => Promise<void>, done: string) => {
+  const run = async (at: Notice["at"], action: () => Promise<void>, done: string) => {
     setBusy(true);
-    setError("");
-    setMessage("");
+    setNotice(null);
     try {
       await action();
-      setMessage(done);
+      setNotice({ at, text: done, failed: false });
     } catch (e) {
-      setError(errorText(e));
+      setNotice({ at, text: errorText(e), failed: true });
     } finally {
       setBusy(false);
     }
@@ -86,9 +93,11 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
   const save = (event: React.FormEvent) => {
     event.preventDefault();
-    run(async () => {
+    run("form", async () => {
       if (current) {
-        setCurrent(await adminApi<AdminProduct>(`/admin/products/${current.id}`, { method: "PATCH", body: toPayload(form, true, !moderator) }));
+        const saved = await adminApi<AdminProduct>(`/admin/products/${current.id}`, { method: "PATCH", body: toPayload(form, true, !moderator) });
+        setCurrent(saved);
+        onSaved?.(saved);
       } else {
         const created = await adminApi<AdminProduct>("/admin/products", { body: toPayload(form, false, true) });
         router.replace(`/admin/products/${created.id}`);
@@ -98,8 +107,9 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
   // Server faqat biz koʻrgan qiymat hali oʻzgarmagan boʻlsa yozadi (expected_quantity): sahifa
   // ochiq turganda buyurtma tushgan boʻlsa, kiritilgan son sotilgan donani "qaytarib" qoʻymaydi.
-  const saveStock = () =>
-    run(async () => {
+  const saveStock = (event: React.FormEvent) => {
+    event.preventDefault();
+    run("stock", async () => {
       try {
         setCurrent(
           await adminApi<AdminProduct>(`/admin/products/${current!.id}/stock`, {
@@ -117,24 +127,38 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         throw e;
       }
     }, "Zaxira yangilandi");
-
-  const upload = (files: FileList | null) => {
-    if (!files?.length) return;
-    const data = new FormData();
-    Array.from(files).forEach((file) => data.append("images", file));
-    run(async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images`, { form: data })), "Rasm yuklandi");
   };
 
-  const removeImage = (imageId: number) =>
-    run(async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images/${imageId}`, { method: "DELETE" })), "Rasm oʻchirildi");
+  const upload = (input: HTMLInputElement) => {
+    const files = Array.from(input.files ?? []);
+    // Boʻshatilmasa, xatodan keyin aynan shu fayl qayta tanlanganda brauzer hech narsa xabar qilmaydi.
+    input.value = "";
+    if (!files.length) return;
+    const big = files.find((file) => file.size > MAX_IMAGE);
+    const refused = big ? `"${big.name}" 5 MB dan katta` : files.length > MAX_IMAGES ? `Bir martada ${MAX_IMAGES} tagacha rasm yuklash mumkin` : "";
+    if (refused) return setNotice({ at: "images", text: refused, failed: true });
+    const data = new FormData();
+    files.forEach((file) => data.append("images", file));
+    run("images", async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images`, { form: data })), "Rasm yuklandi");
+  };
 
-  const remove = () => {
-    if (!confirm("Mahsulotni oʻchirasizmi? Eski buyurtmalarda u saqlanib qoladi.")) return;
-    run(async () => {
+  const removeImage = async (imageId: number) => {
+    if (!(await confirm({ title: "Rasm oʻchirilsinmi?", text: "Fayl serverdan ham oʻchadi.", action: "Oʻchirish" }))) return;
+    run("images", async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images/${imageId}`, { method: "DELETE" })), "Rasm oʻchirildi");
+  };
+
+  const remove = async () => {
+    if (!(await confirm({ title: "Mahsulotni oʻchirasizmi?", text: "Eski buyurtmalarda u saqlanib qoladi.", action: "Oʻchirish" }))) return;
+    run("form", async () => {
       await adminApi(`/admin/products/${current!.id}`, { method: "DELETE" });
       router.replace("/admin/products");
     }, "Oʻchirildi");
   };
+
+  const result = (at: Notice["at"]) =>
+    notice?.at === at && (notice.failed ? <ErrorNote>{notice.text}</ErrorNote> : <p role="status" className="text-sm font-semibold text-block-green">{notice.text}</p>);
+  // Yashirilgan boʻlim ochiq roʻyxatda yoʻq: mahsulot boʻlimsizdek ("Tanlanmagan") koʻrinardi.
+  const hidden = current?.category && !categories?.some((c) => c.id === current.category!.id) ? current.category : null;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
@@ -148,7 +172,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <Field label="Boʻlim">
             <select className={inputStyles} value={form.category_id} onChange={set("category_id")}>
               <option value="">Tanlanmagan</option>
-              {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {hidden && <option value={hidden.id}>{hidden.name}{categories ? " (yashirilgan)" : ""}</option>}
+              {categories?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </Field>
           <Field label="Brend">
@@ -170,8 +195,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_active} onChange={set("is_active")} /> Sotuvda</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={form.is_featured} onChange={set("is_featured")} /> Tavsiya etiladi</label>
         </div>
-        <ErrorNote>{error}</ErrorNote>
-        {message && <p className="text-sm font-semibold text-block-green">{message}</p>}
+        {result("form")}
         <div className="flex gap-2">
           <Button type="submit" disabled={busy}>{current ? "Saqlash" : "Yaratish"}</Button>
           {current && !moderator && <Button type="button" variant="danger" onClick={remove} disabled={busy}>Oʻchirish</Button>}
@@ -183,10 +207,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           {!moderator && (
             <section className="space-y-2 rounded-2xl border border-line bg-white p-4">
               <h2 className="font-sans text-base font-bold">Omborda</h2>
-              <div className="flex gap-2">
-                <input className={inputStyles} type="number" min={0} value={stock} onChange={(e) => setStock(e.target.value)} aria-label="Zaxira soni" />
-                <Button type="button" variant="secondary" onClick={saveStock} disabled={busy}>Yangilash</Button>
-              </div>
+              {/* Alohida forma: boʻsh maydonni brauzer oʻtkazmaydi — ilgari u jimgina 0 dona boʻlib saqlanardi. */}
+              <form onSubmit={saveStock} className="flex gap-2">
+                <input className={inputStyles} type="number" min={0} value={stock} onChange={(e) => setStock(e.target.value)} required aria-label="Zaxira soni" />
+                <Button type="submit" variant="secondary" disabled={busy}>Yangilash</Button>
+              </form>
+              {result("stock")}
             </section>
           )}
           <section className="space-y-2 rounded-2xl border border-line bg-white p-4">
@@ -195,14 +221,15 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               {current.images.map((image) => (
                 <div key={image.id} className="relative">
                   <ProductImage src={image.url} alt="" className="aspect-square w-full rounded-lg border border-line" />
-                  <button type="button" className="absolute right-1 top-1 rounded bg-white px-1 text-xs text-block-red" onClick={() => removeImage(image.id)} aria-label="Rasmni oʻchirish">×</button>
+                  <button type="button" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-white text-lg leading-none text-block-red shadow-[0_1px_4px_rgba(34,34,34,0.25)] disabled:opacity-50" onClick={() => removeImage(image.id)} disabled={busy} aria-label="Rasmni oʻchirish">×</button>
                 </div>
               ))}
             </div>
             <label className="block cursor-pointer rounded-xl border-2 border-dashed border-line p-3 text-center text-sm font-semibold hover:border-ink">
               Rasm yuklash (JPG, PNG, WEBP, 5 MB gacha)
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => upload(e.target.files)} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => upload(e.target)} disabled={busy} />
             </label>
+            {result("images")}
           </section>
         </aside>
       ) : (

@@ -4,13 +4,27 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import type { User } from "@/lib/types";
+import { LogoMark } from "@/components/logo";
 import { useSession } from "@/components/session";
 import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
+
+// Faqat ichki manzilga qaytaramiz: `next=https://...` bilan tashqi saytga yoʻnaltirib boʻlmasin.
+// Satr boshini tekshirish yetmaydi: brauzer `/\evil.com` ni ham `//evil.com` deb oʻqiydi,
+// shuning uchun manzil brauzerning oʻzi bilan tahlil qilinib, origin solishtiriladi.
+function safeTarget(next: string | null): string {
+  if (!next || !next.startsWith("/")) return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/";
+  } catch {
+    return "/";
+  }
+}
 
 function LoginForm() {
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const { signIn } = useSession();
+  const { user, signIn } = useSession();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -18,26 +32,25 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Faqat ichki manzilga qaytaramiz: `next=https://...` bilan tashqi saytga yoʻnaltirib boʻlmasin.
-  // Satr boshini tekshirish yetmaydi: brauzer `/\evil.com` ni ham `//evil.com` deb oʻqiydi,
-  // shuning uchun manzil brauzerning oʻzi bilan tahlil qilinib, origin solishtiriladi.
-  const safeTarget = () => {
-    if (!next || !next.startsWith("/")) return "/";
-    try {
-      const url = new URL(next, window.location.origin);
-      return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/";
-    } catch {
-      return "/";
-    }
-  };
+  // Kod tasdiqlanganda ham, allaqachon kirgan xaridor bu sahifani ochganda ham (eski havola, "Orqaga").
+  useEffect(() => {
+    if (user) router.replace(safeTarget(next));
+  }, [user, next, router]);
 
   // Server bitta raqamga daqiqasiga bitta kod yuboradi (OtpService) — tugma shu vaqtda oʻchiq turadi.
+  // Qolgan vaqt tugash paytidan hisoblanadi: xaridor SMS ilovasiga oʻtganda brauzer taymerlarni sekinlashtiradi
+  // va "har soniyada bittadan kamaytirish" bir daqiqa oʻtgan boʻlsa ham tugmani oʻchiq ushlab turardi.
+  const [resendAt, setResendAt] = useState(0);
   const [wait, setWait] = useState(0);
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait(wait - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!resendAt) return;
+    const timer = setInterval(() => {
+      const left = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+      setWait(left);
+      if (!left) clearInterval(timer);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendAt]);
 
   const sendCode = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -48,6 +61,7 @@ function LoginForm() {
       setStep("code");
       setCode("");
       setWait(60);
+      setResendAt(Date.now() + 60_000);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -64,7 +78,6 @@ function LoginForm() {
         body: { phone_number: phone, code, first_name: firstName || undefined },
       });
       signIn(res, res.user);
-      router.replace(safeTarget());
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -73,8 +86,12 @@ function LoginForm() {
   };
 
   return (
-    <div className="mx-auto max-w-sm space-y-6 pt-6">
-      <h1 className="text-3xl sm:text-4xl">Kirish</h1>
+    <div className="mx-auto max-w-md space-y-6 rounded-3xl sm:my-8 sm:border sm:border-line sm:p-10">
+      <div className="space-y-3 text-center">
+        <LogoMark className="mx-auto h-14 w-14" />
+        <h1 className="text-3xl sm:text-4xl">Kirish</h1>
+        {step === "phone" && <p className="text-ink-soft">Savat, sevimlilar va buyurtmalaringiz bitta raqamda saqlanadi. Parol shart emas.</p>}
+      </div>
       {step === "phone" ? (
         <form onSubmit={sendCode} className="space-y-4">
           <Field label="Telefon raqam" hint="Raqamingizga 6 xonali kod yuboramiz">
@@ -85,9 +102,9 @@ function LoginForm() {
         </form>
       ) : (
         <form onSubmit={verify} className="space-y-4">
-          <p className="text-ink-soft">
+          <p className="text-center text-ink-soft">
             Kod {phone} raqamiga yuborildi.{" "}
-            <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setStep("phone")}>Raqamni oʻzgartirish</button>
+            <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => { setStep("phone"); setError(""); }}>Raqamni oʻzgartirish</button>
           </p>
           <Field label="SMS kod">
             <input className={`${inputStyles} text-2xl tracking-[0.4em]`} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required autoFocus />

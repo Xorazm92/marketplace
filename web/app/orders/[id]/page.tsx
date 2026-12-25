@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { notFound, useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { api, errorText } from "@/lib/client-api";
+import { api, errorText, isId } from "@/lib/client-api";
 import { formatDate, formatSum, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { Order } from "@/lib/types";
+import { useConfirm } from "@/components/confirm-dialog";
+import { Icon } from "@/components/icons";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
 import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
-import { Button, ErrorNote, Spinner } from "@/components/ui";
+import { Button, cardStyles, ErrorNote, Spinner } from "@/components/ui";
 
 function OrderView() {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +21,7 @@ function OrderView() {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
   // Toʻlov sahifasidan qaytganda holat URLʼdan emas, serverdan olinadi.
   const load = useCallback(() => api<Order>(`/orders/${id}`).then(setOrder).catch((e) => setError(errorText(e))), [id]);
@@ -34,10 +37,11 @@ function OrderView() {
     let left = 12;
     const timer = setInterval(() => {
       if (--left < 0) clearInterval(timer);
-      else load();
+      // Fondagi soʻrov: tarmoq bir zum uzilsa, buyurtma ustida xato chiqib qolmasin.
+      else api<Order>(`/orders/${id}`).then(setOrder).catch(() => undefined);
     }, 5000);
     return () => clearInterval(timer);
-  }, [awaitingPayment, load]);
+  }, [awaitingPayment, id]);
 
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   const canPay = awaitingPayment;
@@ -55,7 +59,7 @@ function OrderView() {
     }
   };
   const cancel = async () => {
-    if (!confirm("Buyurtmani bekor qilasizmi?")) return;
+    if (!(await confirm({ title: "Buyurtmani bekor qilasizmi?", text: "Uni tiklab boʻlmaydi, qaytadan buyurtma berish kerak boʻladi.", action: "Bekor qilish" }))) return;
     setBusy(true);
     setError("");
     try {
@@ -69,37 +73,40 @@ function OrderView() {
 
   return (
     <div className="space-y-6">
-      {isNew && order.payment_method === "CASH" && (
-        <p className="rounded-2xl border-2 border-block-green bg-green-50 p-4 font-semibold">Buyurtma qabul qilindi. Operator tez orada qoʻngʻiroq qiladi.</p>
+      {isNew && order.payment_method === "CASH" && order.status === "PENDING" && (
+        <p role="status" className="flex items-center gap-3 rounded-2xl bg-[#dcefe6] p-4 font-semibold"><Icon name="check" className="h-6 w-6 shrink-0 text-price" />Buyurtma qabul qilindi. Operator tez orada qoʻngʻiroq qiladi.</p>
       )}
       {payFailed && canPay && (
         <ErrorNote>Buyurtma yaratildi, lekin toʻlov sahifasi ochilmadi. «Toʻlash» tugmasi bilan qayta urinib koʻring.</ErrorNote>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl sm:text-4xl">{order.order_number}</h1>
-        <StatusBadge status={order.status} />
-        <StatusBadge status={order.payment_status} kind="payment" />
+      <div className="space-y-2">
+        <Link href="/orders" className="inline-flex items-center gap-1 text-sm text-ink-soft hover:underline"><Icon name="left" className="h-4 w-4" />Hamma buyurtmalar</Link>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="text-3xl sm:text-4xl">{order.order_number}</h1>
+          <StatusBadge status={order.status} />
+          <StatusBadge status={order.payment_status} kind="payment" />
+        </div>
+        <p className="text-ink-soft">{formatDate(order.createdAt)}</p>
       </div>
-      <p className="text-ink-soft">{formatDate(order.createdAt)}</p>
-      <OrderProgress status={order.status} />
+      {order.status !== "CANCELLED" && <div className={`${cardStyles} px-2 py-5 sm:p-6`}><OrderProgress status={order.status} /></div>}
       {order.status === "CANCELLED" && order.cancel_reason && <p className="text-ink-soft">Sabab: {order.cancel_reason}</p>}
 
-      <div className="grid gap-6 md:grid-cols-[1fr_320px]">
-        <ul className="space-y-3">
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:gap-10">
+        <ul className="h-fit divide-y divide-line border-y border-line">
           {order.items.map((item) => (
-            <li key={item.product_id} className="flex gap-3 rounded-2xl border border-line bg-white p-3">
-              <ProductImage src={item.image} alt={item.title} className="h-16 w-16 shrink-0 rounded-xl" />
-              <div className="flex flex-1 flex-wrap justify-between gap-2">
-                {item.slug ? <Link href={`/p/${item.slug}`} className="font-semibold hover:underline">{item.title}</Link> : <span className="font-semibold">{item.title}</span>}
-                <span className="text-sm">{item.quantity} × {formatSum(item.unit_price)}</span>
+            <li key={item.product_id} className="flex gap-4 py-4">
+              <ProductImage src={item.image} alt="" className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {item.slug ? <Link href={`/p/${item.slug}`} className="leading-snug hover:underline">{item.title}</Link> : <span className="leading-snug">{item.title}</span>}
+                <span className="font-semibold">{item.quantity} × {formatSum(item.unit_price)}</span>
               </div>
             </li>
           ))}
         </ul>
-        <aside className="h-fit space-y-3 rounded-2xl border border-line bg-white shadow-[0_2px_12px_rgba(34,34,34,0.08)] p-5 text-sm">
+        <aside className={`${cardStyles} h-fit space-y-3 p-5 text-sm shadow-[0_2px_12px_rgba(34,34,34,0.08)]`}>
           <div className="flex justify-between"><span>Mahsulotlar</span><span>{formatSum(order.total_amount)}</span></div>
           <div className="flex justify-between"><span>Yetkazish</span><span>{order.shipping_amount ? formatSum(order.shipping_amount) : "Bepul"}</span></div>
-          <div className="flex justify-between text-lg"><span>Jami</span><span className="font-bold">{formatSum(order.final_amount)}</span></div>
+          <div className="flex justify-between border-b border-line pb-4 text-lg"><span>Jami</span><span className="font-bold">{formatSum(order.final_amount)}</span></div>
           <p>Toʻlov: <span className="font-semibold">{PAYMENT_METHOD_LABEL[order.payment_method]}</span></p>
           {order.shipping && (
             <p>
@@ -118,6 +125,8 @@ function OrderView() {
 }
 
 export default function OrderPage() {
+  const { id } = useParams<{ id: string }>();
+  if (!isId(id)) notFound();
   return (
     <RequireUser>
       <Suspense>

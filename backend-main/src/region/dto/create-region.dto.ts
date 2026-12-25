@@ -6,7 +6,7 @@ export class CreateRegionDto {
     description: 'Viloyat nomi',
     example: 'Toshkent',
   })
-  @IsString({ message: 'Name must be a string' })
-  @Length(2, 50, { message: 'Name must be between 2 and 50 characters' })
+  @IsString({ message: "Nom matn bo'lishi kerak" })
+  @Length(2, 50, { message: "Nom 2 dan 50 tagacha belgi bo'lishi kerak" })
   name: string;
 }

@@ -40,6 +40,17 @@
   h3 {
     line-height: 1.25;
   }
+
+  /* Tailwind 4 tugmalarga oddiy koʻrsatkich qoldiradi — bosiladigan narsa bosiladigandek koʻrinsin. */
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  /* Brauzerning oʻz "x" belgisi qidiruv tugmasi ustiga tushib qolardi. */
+  input[type="search"]::-webkit-search-cancel-button {
+    display: none;
+  }
 }
 
 :focus-visible {
@@ -53,6 +64,15 @@
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Narx maydonidagi yuqori/past strelkalar 1 soʻmdan oʻzgartiradi — foydasiz va joy egallaydi. */
+.no-spinner {
+  appearance: textfield;
+}
+.no-spinner::-webkit-inner-spin-button,
+.no-spinner::-webkit-outer-spin-button {
+  appearance: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

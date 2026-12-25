@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { API, signInUser } from "./helpers";
+import { answerConfirm, API, signInUser } from "./helpers";
 
 // Payme oʻrnida testning oʻzi: provayder serverdan-serverga yuboradigan soʻrovlar (Merchant API)
 // shu ishga tushirish uchun yaratilgan tasodifiy kalit bilan yuboriladi. Haqiqiy sandbox emas —
@@ -62,8 +62,8 @@ test("toʻlov boshlangach bekor qilingan buyurtma: kechikkan toʻlov rad etiladi
 
   // Xaridor toʻlov oynasidan qaytib, buyurtmani bekor qiladi.
   await page.goto(order.returnPath);
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Bekor qilish" }).click();
+  await answerConfirm(page, "Bekor qilish");
   await expect(page.getByText("Bekor qilindi").first()).toBeVisible();
   await expect(page.getByText("Sabab: Mijoz bekor qildi")).toBeVisible();
 

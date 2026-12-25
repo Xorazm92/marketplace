@@ -52,8 +52,24 @@ export function Empty({ title, children }: { title: string; children?: React.Rea
 
 export function Spinner({ label = "Yuklanmoqda" }: { label?: string }) {
   return (
-    <p className="py-10 text-center text-ink-soft" aria-live="polite">
+    <p className="flex items-center justify-center gap-3 py-16 text-ink-soft" aria-live="polite">
+      <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-line border-t-ink" />
       {label}…
     </p>
   );
 }
+
+// Miqdor tanlagich — mahsulot sahifasi va savatda bir xil.
+export function QuantityStepper({ value, onChange, min = 1, max, small = false }: { value: number; onChange: (value: number) => void; min?: number; max?: number | null; small?: boolean }) {
+  const button = `${small ? "h-10 w-10" : "h-12 w-11"} grid place-items-center text-lg hover:bg-paper disabled:opacity-30 disabled:hover:bg-transparent`;
+  return (
+    <div className="flex shrink-0 items-center overflow-hidden rounded-full border border-[#b8b8b8] bg-white">
+      <button type="button" className={button} aria-label="Kamaytirish" disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+      <span className="min-w-7 text-center font-semibold" aria-live="polite">{value}</span>
+      <button type="button" className={button} aria-label="Koʻpaytirish" disabled={max != null && value >= max} onClick={() => onChange(value + 1)}>+</button>
+    </div>
+  );
+}
+
+// Oq "qogʻoz" karta: forma, xulosa va roʻyxat qatorlari uchun bitta koʻrinish.
+export const cardStyles = "rounded-2xl border border-line bg-white";

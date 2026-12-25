@@ -1,12 +1,13 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { adminApi, useAdmin } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
+import { useConfirm } from "@/components/confirm-dialog";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
 import { Button, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
-import { errorText } from "@/lib/client-api";
+import { errorText, isId } from "@/lib/client-api";
 import { formatDate, formatSum, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { AdminOrder } from "@/lib/types";
 
@@ -20,12 +21,18 @@ const NEXT: Record<string, string[]> = {
 
 export default function AdminOrderPage() {
   const { id } = useParams<{ id: string }>();
+  if (!isId(id)) notFound();
+  return <OrderView id={id} />;
+}
+
+function OrderView({ id }: { id: string }) {
   const { admin } = useAdmin();
   const [order, setOrder] = useState<AdminOrder | null>(null);
   const [note, setNote] = useState("");
   const [refundNote, setRefundNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const confirm = useConfirm();
 
   const load = useCallback(() => adminApi<AdminOrder>(`/admin/orders/${id}`).then(setOrder).catch((e) => setError(errorText(e))), [id]);
   useEffect(() => {
@@ -33,17 +40,19 @@ export default function AdminOrderPage() {
   }, [load]);
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
 
-  const move = (status: string) => {
-    const question = order.status === "SHIPPED"
-      ? "Xaridor buyurtmani olmadimi va tovar omborga qaytdimi? Zaxira qaytariladi."
-      : "Buyurtmani bekor qilasizmi? Zaxira qaytariladi.";
-    if (status === "CANCELLED" && !confirm(question)) return;
+  const move = async (status: string) => {
+    const title = order.status === "SHIPPED" ? "Xaridor buyurtmani olmadimi va tovar omborga qaytdimi?" : "Buyurtmani bekor qilasizmi?";
+    if (status === "CANCELLED" && !(await confirm({ title, text: "Zaxira qaytariladi. Bekor qilingan buyurtmani tiklab boʻlmaydi.", action: "Buyurtmani bekor qilish" }))) return;
     return save("status", "PATCH", { status, note: note || undefined });
   };
 
-  const markRefunded = () => {
-    const goods = order.status === "SHIPPED" ? " Tovar omborga qaytdimi?" : "";
-    if (!confirm(`${formatSum(order.final_amount)} xaridorga Click kabinetidan haqiqatan qaytarildimi?${goods} Buyurtma bekor boʻladi, zaxira qaytadi. Buni ortga qaytarib boʻlmaydi.`)) return;
+  const markRefunded = async () => {
+    const goods = order.status === "SHIPPED" ? "Tovar omborga qaytdimi? " : "";
+    if (!(await confirm({
+      title: `${formatSum(order.final_amount)} xaridorga Click kabinetidan haqiqatan qaytarildimi?`,
+      text: `${goods}Buyurtma bekor boʻladi, zaxira qaytadi. Buni ortga qaytarib boʻlmaydi.`,
+      action: "Ha, qaytarildi",
+    }))) return;
     return save("click-refund", "POST", { note: refundNote });
   };
 
@@ -100,7 +109,7 @@ export default function AdminOrderPage() {
           {paidOnline && order.payment_method !== "CLICK" && (
             <p className="text-sm text-ink-soft">Toʻlangan buyurtmani bekor qilish uchun pulni {PAYMENT_METHOD_LABEL[order.payment_method]} kabinetidan qaytaring.</p>
           )}
-          <input className={inputStyles} placeholder="Izoh (ixtiyoriy)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
+          <input className={inputStyles} placeholder="Izoh (ixtiyoriy)" aria-label="Holat oʻzgarishiga izoh" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
           <div className="flex flex-wrap gap-2">
             {next.map((status) => (
               <Button key={status} variant={status === "CANCELLED" ? "danger" : "primary"} disabled={busy} onClick={() => move(status)}>

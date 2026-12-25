@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSession } from "./session";
 
 // Yurakcha: kartaning burchagida (variant "card") yoki mahsulot sahifasida (variant "full").
@@ -8,7 +8,6 @@ import { useSession } from "./session";
 export function FavoriteButton({ productId, title, variant = "card" }: { productId: number; title: string; variant?: "card" | "full" }) {
   const { favorites, toggleFavorite } = useSession();
   const router = useRouter();
-  const pathname = usePathname();
   const active = favorites.has(productId);
   const label = active ? `Sevimlilardan olib tashlash: ${title}` : `Sevimlilarga qoʻshish: ${title}`;
 
@@ -16,7 +15,7 @@ export function FavoriteButton({ productId, title, variant = "card" }: { product
     // Karta butunligicha havola — yurakcha bosilganda mahsulot sahifasiga oʻtib ketmasin.
     event.preventDefault();
     event.stopPropagation();
-    if (!(await toggleFavorite(productId))) router.push(`/login?next=${encodeURIComponent(pathname)}`);
+    if (!(await toggleFavorite(productId))) router.push(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
   };
 
   const heart = (
