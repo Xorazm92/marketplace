@@ -9,7 +9,7 @@
 # Savollarga javob beriladi, qolganini skript qiladi. Yarmida uzilsa, qayta ishga tushirish xavfsiz:
 # mavjud .env.prod, sertifikat va admin qayta yaratilmaydi. Keyingi yangilanishlar — scripts/deploy.sh.
 #
-# Savolsiz ishlatish uchun javoblar muhitdan ham olinadi (DOMAIN=... ESKIZ_EMAIL=... va h.k.).
+# Savolsiz ishlatish uchun javoblar muhitdan ham olinadi (sudo env DOMAIN=... ESKIZ_EMAIL=... bash ...).
 # SELF_SIGNED=1 — Let's Encrypt o'rniga o'z sertifikati: faqat sinov (CI) uchun.
 set -euo pipefail
 cd "$(dirname "$0")/.."

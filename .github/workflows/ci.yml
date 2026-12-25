@@ -130,23 +130,20 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DOMAIN: inbola.test
-      SELF_SIGNED: "1"
       SUPPORT_PHONE: "+998 71 200 00 00"
       ESKIZ_EMAIL: ci@example.com
       # Maxsus belgilar ataylab: .env.prod ni compose ham, bash ham bir xil o'qishi kerak.
       ESKIZ_PASSWORD: 'a$b #c&d "e"'
-      SMS_FROM: "4546"
-      SHIPPING_FLAT_FEE: "20000"
-      FREE_SHIPPING_FROM: "0"
-      PAYME_MERCHANT_ID: ""
-      CLICK_SERVICE_ID: ""
       ADMIN_PHONE: "+998901112233"
       ADMIN_PASSWORD: ci-admin-password
     steps:
       - uses: actions/checkout@v4
       - run: echo "127.0.0.1 $DOMAIN" | sudo tee -a /etc/hosts
       - name: Birinchi o'rnatish
-        run: sudo -E bash scripts/setup-server.sh
+        # Javoblar odam tergandek stdin'dan, savollar tartibida; bo'sh qator — standart qiymat.
+        run: |
+          printf '%s\n' "$DOMAIN" "$SUPPORT_PHONE" "$ESKIZ_EMAIL" "$ESKIZ_PASSWORD" "" 20000 "" "" "" "$ADMIN_PHONE" "$ADMIN_PASSWORD" |
+            sudo env SELF_SIGNED=1 bash scripts/setup-server.sh
       - name: Sozlamalar buzilmagan va himoyalangan
         run: |
           [ "$(stat -c '%a %U' .env.prod)" = "600 $USER" ]
@@ -157,7 +154,7 @@ jobs:
       - name: Qayta ishga tushirish hech narsani buzmaydi
         run: |
           before=$(sha256sum .env.prod)
-          sudo -E bash scripts/setup-server.sh | tee second.log
+          sudo env SELF_SIGNED=1 bash scripts/setup-server.sh | tee second.log
           [ "$before" = "$(sha256sum .env.prod)" ]
           grep -q "admin bor (1)" second.log
       - name: Zaxiradan tiklash
