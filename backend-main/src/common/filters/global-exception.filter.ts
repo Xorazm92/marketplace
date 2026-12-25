@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
+import { PrismaClientKnownRequestError, PrismaClientUnknownRequestError } from '@prisma/client/runtime/library';
 import { reportError } from '../error-reporter';
 
 @Catch()
@@ -58,6 +58,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           status = HttpStatus.INTERNAL_SERVER_ERROR;
           message = 'Ma\'lumotlar bazasida xatolik yuz berdi';
       }
+    } else if (exception instanceof PrismaClientUnknownRequestError && exception.message.includes('Unable to fit integer value')) {
+      // Filtr yoki so'rov tanasidagi son int4 ga sig'madi — mijoz xatosi. Prisma unga kod bermaydi, faqat matn.
+      status = HttpStatus.BAD_REQUEST;
+      error = 'Bad Request';
+      message = 'Son juda katta';
     } else {
       status = HttpStatus.INTERNAL_SERVER_ERROR;
       message = 'Ichki server xatosi';

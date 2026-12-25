@@ -5,6 +5,7 @@ import compression from 'compression';
 import helmet from 'helmet';
 import { join } from 'path';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+import { IdRangePipe } from './common/id-range.pipe';
 
 // main.ts va e2e testlar aynan bir xil sozlamani ishlatsin: test boshqa prefiks yoki
 // boshqa ValidationPipe bilan ishlasa, u prod xatti-harakatini tekshirmagan bo'ladi.
@@ -34,6 +35,7 @@ export function configureApp(app: INestApplication): void {
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
 
   app.useGlobalPipes(
+    new IdRangePipe(),
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,

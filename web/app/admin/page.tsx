@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { errorText } from "@/lib/client-api";
 import { formatSum, ORDER_STATUS_LABEL } from "@/lib/format";
-import { ErrorNote, Spinner } from "@/components/ui";
+import { ErrorNote, Spinner, tapArea } from "@/components/ui";
 
 type Dashboard = {
   orders_by_status: Record<string, number>;
@@ -37,7 +37,7 @@ export default function AdminDashboard() {
           {/* Son ikki holatdan iborat: bitta havola boʻlsa, roʻyxatda undan kam buyurtma chiqardi. */}
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
             {["PENDING", "CONFIRMED"].map((status) => (
-              <Link key={status} href={`/admin/orders?status=${status}`} className="font-semibold underline underline-offset-4">
+              <Link key={status} href={`/admin/orders?status=${status}`} className={`${tapArea} font-semibold underline underline-offset-4`}>
                 {ORDER_STATUS_LABEL[status]}: {data.orders_by_status[status] ?? 0}
               </Link>
             ))}

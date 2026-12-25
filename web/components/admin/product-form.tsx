@@ -142,6 +142,9 @@ export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSa
     run("images", async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images`, { form: data })), "Rasm yuklandi");
   };
 
+  const makeCover = (imageId: number) =>
+    run("images", async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images/${imageId}/primary`, { method: "PUT" })), "Muqova oʻzgardi");
+
   const removeImage = async (imageId: number) => {
     if (!(await confirm({ title: "Rasm oʻchirilsinmi?", text: "Fayl serverdan ham oʻchadi.", action: "Oʻchirish" }))) return;
     run("images", async () => setCurrent(await adminApi<AdminProduct>(`/admin/products/${current!.id}/images/${imageId}`, { method: "DELETE" })), "Rasm oʻchirildi");
@@ -218,10 +221,14 @@ export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSa
           <section className="space-y-2 rounded-2xl border border-line bg-white p-4">
             <h2 className="font-sans text-base font-bold">Rasmlar</h2>
             <div className="grid grid-cols-3 gap-2">
-              {current.images.map((image) => (
-                <div key={image.id} className="relative">
+              {/* Server muqovani birinchi qaytaradi; asosiysi oʻchirilgan boʻlsa ham xaridor aynan birinchisini koʻradi. */}
+              {current.images.map((image, index) => (
+                <div key={image.id} className="relative text-center text-xs font-semibold">
                   <ProductImage src={image.url} alt="" className="aspect-square w-full rounded-lg border border-line" />
                   <button type="button" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-white text-lg leading-none text-block-red shadow-[0_1px_4px_rgba(34,34,34,0.25)] disabled:opacity-50" onClick={() => removeImage(image.id)} disabled={busy} aria-label="Rasmni oʻchirish">×</button>
+                  {index === 0
+                    ? <p className="py-2 text-block-green">Muqova</p>
+                    : <button type="button" className="w-full py-2 hover:underline disabled:opacity-50" onClick={() => makeCover(image.id)} disabled={busy} aria-label={`Muqova qilish: ${index + 1}-rasm`}>Muqova qilish</button>}
                 </div>
               ))}
             </div>

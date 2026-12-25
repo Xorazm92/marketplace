@@ -6,7 +6,7 @@ import { adminApi } from "@/components/admin/admin-session";
 import { Pager, Table } from "@/components/admin/table";
 import { useAdminList } from "@/components/admin/use-list";
 import { useConfirm } from "@/components/confirm-dialog";
-import { ErrorNote, Spinner } from "@/components/ui";
+import { ErrorNote, Spinner, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
 
@@ -40,12 +40,12 @@ function Reviews() {
           <Table head={["Mahsulot", "Baho", "Sharh", "Xaridor", "Sana", ""]}>
             {data.items.map((row) => (
               <tr key={row.id} className="align-top">
-                <td className="px-3 py-2"><Link href={`/admin/products/${row.product.id}`} className="font-semibold underline underline-offset-4 hover:text-accent">{row.product.title}</Link></td>
+                <td className="px-3 py-2"><Link href={`/admin/products/${row.product.id}`} className={`${tapArea} font-semibold underline underline-offset-4 hover:text-accent`}>{row.product.title}</Link></td>
                 <td className="whitespace-nowrap px-3 py-2">{row.rating} / 5</td>
                 <td className="max-w-sm whitespace-pre-line break-words px-3 py-2">{[row.title, row.comment].filter(Boolean).join("\n") || "—"}</td>
                 <td className="px-3 py-2">{row.user.first_name} {row.user.phone_number}</td>
                 <td className="whitespace-nowrap px-3 py-2">{formatDate(row.createdAt)}</td>
-                <td className="px-3 py-2 text-right"><button className="font-semibold text-block-red hover:underline" onClick={() => remove(row)}>Oʻchirish</button></td>
+                <td className="px-3 py-2 text-right"><button className={`${tapArea} font-semibold text-block-red hover:underline`} onClick={() => remove(row)}>Oʻchirish</button></td>
               </tr>
             ))}
           </Table>

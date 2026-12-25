@@ -17,7 +17,7 @@ jadval o'zgarsa, test ham o'zgarishi shart.
 | Mahsulotlarni ko'rish | `GET /admin/products`, `GET /admin/products/:id` | ✅ | ✅ | ✅ |
 | Mahsulot kontentini tahrirlash | `PATCH /admin/products/:id` (narxdan tashqari) | ✅ | ✅ | ✅ |
 | Narxni o'zgartirish | `PATCH /admin/products/:id` — `price`, `original_price` | ✅ | ✅ | ❌ |
-| Rasm qo'shish / o'chirish | `POST`/`DELETE /admin/products/:id/images` | ✅ | ✅ | ✅ |
+| Rasm qo'shish / o'chirish, muqovani tanlash | `POST`/`DELETE /admin/products/:id/images`, `PUT /admin/products/:id/images/:imageId/primary` | ✅ | ✅ | ✅ |
 | Mahsulot yaratish / o'chirish | `POST /admin/products`, `DELETE /admin/products/:id` | ✅ | ✅ | ❌ |
 | Zaxira | `PUT /admin/products/:id/stock` | ✅ | ✅ | ❌ |
 | Bo'lim, brend, viloyat, tuman | `POST`/`PATCH`/`PUT`/`DELETE` `/category`, `/brand`, `/region`, `/district` | ✅ | ✅ | ❌ |

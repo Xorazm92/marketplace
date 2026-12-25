@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Button, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
+import { Button, ErrorNote, Field, inputStyles, Spinner, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 
 type District = { id: number; name: string };
@@ -62,15 +62,15 @@ export default function AdminRegionsPage() {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-semibold">{region.name}</h2>
                 {region.district.length === 0 && (
-                  <button className="text-sm font-semibold text-block-red hover:underline" onClick={() => remove(`/region/${region.id}`, region.name)}>Viloyatni oʻchirish</button>
+                  <button className={`${tapArea} text-sm font-semibold text-block-red hover:underline`} onClick={() => remove(`/region/${region.id}`, region.name)}>Viloyatni oʻchirish</button>
                 )}
               </div>
               {region.district.length > 0 && (
                 <ul className="flex flex-wrap gap-2 text-sm">
                   {region.district.map((district) => (
-                    <li key={district.id} className="flex items-center gap-1 rounded-full bg-paper py-1 pl-3 pr-1">
+                    <li key={district.id} className="flex items-center gap-1 rounded-full bg-paper py-0.5 pl-3 pr-0.5">
                       {district.name}
-                      <button aria-label={`${district.name} tumanini oʻchirish`} className="grid h-6 w-6 place-items-center rounded-full text-block-red hover:bg-white" onClick={() => remove(`/district/${district.id}`, district.name)}>×</button>
+                      <button aria-label={`${district.name} tumanini oʻchirish`} className="grid h-8 w-8 place-items-center rounded-full text-block-red hover:bg-white" onClick={() => remove(`/district/${district.id}`, district.name)}>×</button>
                     </li>
                   ))}
                 </ul>

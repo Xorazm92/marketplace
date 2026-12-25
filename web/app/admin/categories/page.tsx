@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
+import { Button, ErrorNote, Field, inputStyles, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import type { Category } from "@/lib/types";
 
@@ -83,8 +83,8 @@ export default function AdminCategoriesPage() {
             <td className="px-3 py-2">{c._count.products}</td>
             <td className="px-3 py-2">{c.is_active ? "Koʻrinadi" : "Yashirilgan"}</td>
             <td className="space-x-4 whitespace-nowrap px-3 py-2 text-right">
-              <button className="font-semibold hover:underline" onClick={() => edit(c)}>Tahrirlash</button>
-              <button className={`font-semibold hover:underline ${c.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => setActive(c, !c.is_active)}>{c.is_active ? "Yashirish" : "Koʻrsatish"}</button>
+              <button className={`${tapArea} font-semibold hover:underline`} onClick={() => edit(c)}>Tahrirlash</button>
+              <button className={`${tapArea} font-semibold hover:underline ${c.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => setActive(c, !c.is_active)}>{c.is_active ? "Yashirish" : "Koʻrsatish"}</button>
             </td>
           </tr>
         ))}

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { ProductForm } from "@/components/admin/product-form";
 import { ErrorNote, Spinner } from "@/components/ui";
-import { errorText, isId } from "@/lib/client-api";
+import { errorText, isId, isMissing } from "@/lib/client-api";
 import type { AdminProduct } from "@/lib/types";
 
 export default function EditProductPage() {
@@ -17,9 +17,11 @@ export default function EditProductPage() {
 function EditProduct({ id }: { id: string }) {
   const [product, setProduct] = useState<AdminProduct | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   useEffect(() => {
-    adminApi<AdminProduct>(`/admin/products/${id}`).then(setProduct).catch((e) => setError(errorText(e)));
+    adminApi<AdminProduct>(`/admin/products/${id}`).then(setProduct).catch((e) => (isMissing(e) ? setMissing(true) : setError(errorText(e))));
   }, [id]);
+  if (missing) notFound();
   if (!product) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   return (
     <div className="space-y-4">

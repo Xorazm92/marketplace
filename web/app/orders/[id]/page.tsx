@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { notFound, useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { api, errorText, isId } from "@/lib/client-api";
+import { api, errorText, isId, isMissing } from "@/lib/client-api";
 import { formatDate, formatSum, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { useConfirm } from "@/components/confirm-dialog";
@@ -20,11 +20,12 @@ function OrderView() {
   const payFailed = search.get("pay") === "failed";
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
 
   // Toʻlov sahifasidan qaytganda holat URLʼdan emas, serverdan olinadi.
-  const load = useCallback(() => api<Order>(`/orders/${id}`).then(setOrder).catch((e) => setError(errorText(e))), [id]);
+  const load = useCallback(() => api<Order>(`/orders/${id}`).then(setOrder).catch((e) => (isMissing(e) ? setMissing(true) : setError(errorText(e)))), [id]);
   useEffect(() => {
     load();
   }, [load]);
@@ -43,6 +44,7 @@ function OrderView() {
     return () => clearInterval(timer);
   }, [awaitingPayment, id]);
 
+  if (missing) notFound();
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   const canPay = awaitingPayment;
   const canCancel = order.status === "PENDING" && order.payment_status !== "PAID";

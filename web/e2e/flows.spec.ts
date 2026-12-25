@@ -110,7 +110,7 @@ test("mehmon: yurakcha bosilganda kirishdan keyin tanlangan filtrga qaytadi; yo�
 
 test("buyurtma: notoʻgʻri raqam — «topilmadi»; toʻlov sahifasidan «Orqaga» buyurtmaga olib boradi", async ({ page, request }) => {
   const customer = bearer(await signInUser(page, request, "+998961110004", "Qaytgan"));
-  for (const id of ["abc", "99999999999", "0"]) {
+  for (const id of ["abc", "99999999999", "0", "999999"]) {
     await page.goto(`/orders/${id}`);
     await expect(page.getByRole("heading", { name: "Bu sahifa topilmadi" })).toBeVisible();
   }
@@ -199,14 +199,70 @@ test("admin mahsulot: boʻsh zaxira 0 boʻlib saqlanmaydi; katta rasm oʻzbekcha
     // Maydon boʻshatilgan: xuddi shu fayl qayta tanlansa ham hodisa keladi.
     expect(await file.evaluate((input: HTMLInputElement) => input.files?.length)).toBe(0);
 
+    // Muqova: ikkinchi rasm tanlansa, xaridor koʻradigan birinchi rasm oʻsha boʻladi.
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+    await file.setInputFiles(["a", "b"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: png })));
+    await expect(page.getByText("Rasm yuklandi")).toBeVisible();
+    const images = async (): Promise<Array<{ id: number }>> => (await (await request.get(`${API}/products/${product.id}`)).json()).images;
+    const [first, second] = await images();
+    await expect(page.getByText("Muqova", { exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "Muqova qilish: 2-rasm" }).click();
+    await expect(page.getByText("Muqova oʻzgardi")).toBeVisible();
+    expect((await images()).map((image) => image.id)).toEqual([second.id, first.id]);
+
     await page.getByLabel("Nomi").fill("Forma sinovi 2");
     await page.getByRole("button", { name: "Saqlash" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Forma sinovi 2" })).toBeVisible();
     // Tarqatilgan havola nom oʻzgarganda ham ishlaydi.
     expect((await request.get(`${API}/products/${product.slug}`)).status()).toBe(200);
 
+    // Yoʻq yozuv: admin menyusi joyida qoladi, xaridorlar katalogiga yuborilmaydi.
+    for (const path of ["/admin/products/999999", "/admin/orders/999999", "/admin/orders/abc"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: "Bu sahifa topilmadi" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Buyurtmalar", exact: true })).toBeVisible();
+    }
+
     // Kirgan admin kirish sahifasida qolmaydi.
     await page.goto("/admin/login");
     await expect(page).toHaveURL(/\/admin$/);
+  });
+});
+
+test("xaridor: asosiy manzil oʻchirilsa keyingisi asosiy boʻladi; buyurtmalar sahifasi «Orqaga» da saqlanadi", async ({ page, request }) => {
+  const customer = bearer(await signInUser(page, request, "+998961110006", "Sahifa"));
+  const older = await addAddress(request, customer, "Eski 1");
+  await addAddress(request, customer, "Yangi 2");
+  await page.goto("/profile");
+  const card = (address: string) => page.getByRole("main").locator("div", { hasText: address }).filter({ has: page.getByRole("button", { name: "Tahrirlash" }) }).last();
+  await expect(card("Eski 1")).toContainText("Asosiy manzil");
+  await card("Eski 1").getByRole("button", { name: "Oʻchirish" }).click();
+  await answerConfirm(page, "Oʻchirish", "Eski 1");
+  await expect(card("Yangi 2")).toContainText("Asosiy manzil");
+  const left = (await (await request.get(`${API}/addresses`, { headers: customer })).json()) as Array<{ id: number; is_main: boolean }>;
+  expect(left.map((a) => [a.id === older, a.is_main])).toEqual([[false, true]]);
+
+  await withProduct(request, { title: "Sahifalash sinovi", stock: 25 }, async (product) => {
+    const ids: number[] = [];
+    for (let i = 0; i < 21; i++) {
+      const created = await request.post(`${API}/orders`, { headers: { ...customer, "X-Forwarded-For": `10.98.0.${i}` }, data: { items: [{ product_id: product.id, quantity: 1 }], address_id: left[0].id, payment_method: "CASH" } });
+      expect(created.status(), await created.text()).toBe(201);
+      ids.push((await created.json()).id);
+    }
+    const orders = page.getByRole("main").getByRole("listitem").getByRole("link", { name: /^INB-/ });
+    await page.goto("/orders");
+    await expect(orders).toHaveCount(20);
+    await page.getByRole("link", { name: "Keyingi sahifa" }).click();
+    await expect(page).toHaveURL(/\/orders\?page=2$/);
+    await expect(orders).toHaveCount(1);
+    await orders.click();
+    await expect(page).toHaveURL(new RegExp(`/orders/${ids[0]}$`));
+    await page.goBack();
+    await expect(page).toHaveURL(/\/orders\?page=2$/);
+    await expect(orders).toHaveCount(1);
+    // Oxirgidan keyingi sahifa oxirgisiga oʻtadi.
+    await page.goto("/orders?page=50");
+    await expect(page).toHaveURL(/\/orders\?page=2$/);
+    for (const id of ids) expect((await request.post(`${API}/orders/${id}/cancel`, { headers: customer })).status()).toBeLessThan(300);
   });
 });

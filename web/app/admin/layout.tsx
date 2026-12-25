@@ -57,7 +57,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         </nav>
         <div className="text-sm text-ink-soft">
           {admin.first_name} ({admin.role})
-          <button className="mt-1 block font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/admin/login"); }}>
+          <button className="block py-2 font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/admin/login"); }}>
             Chiqish
           </button>
         </div>

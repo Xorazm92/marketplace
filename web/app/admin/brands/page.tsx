@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
+import { Button, ErrorNote, Field, inputStyles, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 
 type Brand = { id: number; name: string };
@@ -64,8 +64,8 @@ export default function AdminBrandsPage() {
             <tr key={brand.id}>
               <td className="px-3 py-2 font-semibold">{brand.name}</td>
               <td className="space-x-4 px-3 py-2 text-right">
-                <button className="font-semibold hover:underline" onClick={() => { edit(brand); input.current?.focus(); }}>Tahrirlash</button>
-                <button className="font-semibold text-block-red hover:underline" onClick={() => remove(brand)}>Oʻchirish</button>
+                <button className={`${tapArea} font-semibold hover:underline`} onClick={() => { edit(brand); input.current?.focus(); }}>Tahrirlash</button>
+                <button className={`${tapArea} font-semibold text-block-red hover:underline`} onClick={() => remove(brand)}>Oʻchirish</button>
               </td>
             </tr>
           ))}

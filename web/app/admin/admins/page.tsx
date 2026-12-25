@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi, useAdmin, type Admin } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
 import { useConfirm } from "@/components/confirm-dialog";
-import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
+import { Button, ErrorNote, Field, inputStyles, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 
 type Row = Admin & { is_active: boolean };
@@ -72,7 +72,7 @@ export default function AdminAccountsPage() {
             <td className="px-3 py-2">{row.role}</td>
             <td className="px-3 py-2 text-right">
               {row.id !== admin.id && (
-                <button className={`font-semibold hover:underline ${row.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => toggle(row)}>
+                <button className={`${tapArea} font-semibold hover:underline ${row.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => toggle(row)}>
                   {row.is_active ? "Oʻchirish" : "Faollashtirish"}
                 </button>
               )}
