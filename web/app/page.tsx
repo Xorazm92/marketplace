@@ -31,7 +31,7 @@ function SectionHeader({ title, href, link = "Hammasi" }: { title: string; href?
     <div className="flex items-center justify-between gap-4">
       <h2 className="text-xl font-bold sm:text-2xl">{title}</h2>
       {href && (
-        <Link href={href} aria-label={`${title}: ${link}`} className="inline-flex shrink-0 items-center gap-1 rounded-full py-1.5 pl-3 pr-1.5 text-sm font-semibold hover:bg-paper">
+        <Link href={href} aria-label={`${title}: ${link}`} className="inline-flex shrink-0 items-center gap-1 rounded-full -my-1.5 py-3 pl-3 pr-1.5 text-sm md:my-0 md:py-1.5 font-semibold hover:bg-paper">
           {link}
           <Icon name="right" className="h-4 w-4" />
         </Link>

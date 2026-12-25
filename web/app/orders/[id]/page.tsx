@@ -11,7 +11,7 @@ import { Icon } from "@/components/icons";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
 import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
-import { Button, cardStyles, ErrorNote, Spinner } from "@/components/ui";
+import { Button, cardStyles, ErrorNote, Spinner, tapArea, tapPadding } from "@/components/ui";
 
 function OrderView() {
   const { id } = useParams<{ id: string }>();
@@ -82,7 +82,7 @@ function OrderView() {
         <ErrorNote>Buyurtma yaratildi, lekin toʻlov sahifasi ochilmadi. «Toʻlash» tugmasi bilan qayta urinib koʻring.</ErrorNote>
       )}
       <div className="space-y-2">
-        <Link href="/orders" className="inline-flex items-center gap-1 text-sm text-ink-soft hover:underline"><Icon name="left" className="h-4 w-4" />Hamma buyurtmalar</Link>
+        <div className="text-sm text-ink-soft"><Link href="/orders" className={`${tapPadding} inline-flex items-center gap-1 hover:underline`}><Icon name="left" className="h-4 w-4" />Hamma buyurtmalar</Link></div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="text-3xl sm:text-4xl">{order.order_number}</h1>
           <StatusBadge status={order.status} />
@@ -99,7 +99,7 @@ function OrderView() {
             <li key={item.product_id} className="flex gap-4 py-4">
               <ProductImage src={item.image} alt="" className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                {item.slug ? <Link href={`/p/${item.slug}`} className="leading-snug hover:underline">{item.title}</Link> : <span className="leading-snug">{item.title}</span>}
+                {item.slug ? <Link href={`/p/${item.slug}`} className={`${tapArea} leading-snug hover:underline`}>{item.title}</Link> : <span className="leading-snug">{item.title}</span>}
                 <span className="font-semibold">{item.quantity} × {formatSum(item.unit_price)}</span>
               </div>
             </li>

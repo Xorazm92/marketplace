@@ -17,7 +17,8 @@ export function SiteFooter({ phone }: { phone: string | null }) {
   if (pathname.startsWith("/admin")) return null;
   // Telefonda pastga yopishgan panel (menyu yoki "Savatga qoʻshish") footerning oxirini yopib qoʻymasin.
   const clearance = pathname.startsWith("/p/") ? "pb-20 lg:pb-0" : "pb-16 sm:pb-0";
-  const link = "inline-block py-1 hover:text-white hover:underline";
+  // Telefonda qatorlar orasi ham havolaga tegishli: barmoq uchun 40px.
+  const link = "inline-block py-2.5 sm:py-1 hover:text-white hover:underline";
   return (
     <footer className={`mt-auto bg-[#232347] text-white ${clearance}`}>
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-4">
@@ -31,7 +32,7 @@ export function SiteFooter({ phone }: { phone: string | null }) {
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title}>
             <h2 className="mb-2 text-base font-semibold">{column.title}</h2>
-            <ul className="space-y-1 text-sm text-white/80">
+            <ul className="text-sm text-white/80 sm:space-y-1">
               {column.links.map(([label, href]) => (
                 <li key={href}>
                   <Link href={href} className={link}>{label}</Link>
@@ -42,7 +43,7 @@ export function SiteFooter({ phone }: { phone: string | null }) {
         ))}
         <div>
           <h2 className="mb-2 text-base font-semibold">Yordam</h2>
-          <ul className="space-y-1 text-sm text-white/80">
+          <ul className="text-sm text-white/80 sm:space-y-1">
             <li><Link href="/delivery" className={link}>Yetkazish va toʻlov</Link></li>
             <li><Link href="/privacy" className={link}>Maxfiylik</Link></li>
             {phone && <li><Link href="/contacts" className={link}>Aloqa</Link></li>}

@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductGrid, Stars } from "@/components/product-card";
 import { Reviews } from "@/components/reviews";
+import { tapArea, tapPadding } from "@/components/ui";
 import { ageLabel, formatSum, paymentSummary, shippingSummary } from "@/lib/format";
 import { serverApi } from "@/lib/server-api";
 import type { Product } from "@/lib/types";
@@ -69,9 +70,9 @@ export default async function ProductPage(props: PageProps<"/p/[slug]">) {
       <div className="space-y-4">
         {product.category && (
           <nav aria-label="Yoʻl" className="text-sm text-ink-soft">
-            <Link href="/catalog" className="hover:underline">Katalog</Link>
+            <Link href="/catalog" className={`${tapArea} hover:underline`}>Katalog</Link>
             <span aria-hidden="true"> / </span>
-            <Link href={`/catalog?category=${product.category.slug}`} className="hover:underline">{product.category.name}</Link>
+            <Link href={`/catalog?category=${product.category.slug}`} className={`${tapArea} hover:underline`}>{product.category.name}</Link>
           </nav>
         )}
         <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
@@ -88,7 +89,7 @@ export default async function ProductPage(props: PageProps<"/p/[slug]">) {
             <h1 className="font-sans text-xl leading-snug sm:text-2xl">{product.title}</h1>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {stats && stats.count > 0 && (
-                <a href="#reviews-title" className="inline-flex items-center gap-1.5 hover:underline">
+                <a href="#reviews-title" className={`${tapPadding} inline-flex items-center gap-1.5 hover:underline`}>
                   <span className="font-semibold">{stats.average}</span>
                   <Stars value={stats.average ?? 0} />
                   <span className="text-ink-soft">({stats.count} ta sharh)</span>
@@ -115,7 +116,7 @@ export default async function ProductPage(props: PageProps<"/p/[slug]">) {
             <ul className="space-y-3 rounded-2xl bg-paper p-4 text-sm">
               <li className="flex gap-3"><Icon name="truck" className="h-5 w-5 shrink-0" />{shippingSummary(shipping)}</li>
               {payment && <li className="flex gap-3"><Icon name="wallet" className="h-5 w-5 shrink-0" />{payment}</li>}
-              <li className="pl-8"><Link href="/delivery" className="font-semibold underline underline-offset-4">Yetkazish va toʻlov haqida</Link></li>
+              <li className="pl-8"><Link href="/delivery" className={`${tapArea} font-semibold underline underline-offset-4`}>Yetkazish va toʻlov haqida</Link></li>
             </ul>
 
             {details.length > 0 && (
@@ -143,7 +144,7 @@ export default async function ProductPage(props: PageProps<"/p/[slug]">) {
         <section className="space-y-5 border-t border-line pt-8">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-xl font-bold sm:text-2xl">Oʻxshash mahsulotlar</h2>
-            <Link href={`/catalog?category=${product.category!.slug}`} className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold hover:underline">Hammasi<Icon name="right" className="h-4 w-4" /></Link>
+            <Link href={`/catalog?category=${product.category!.slug}`} className={`${tapPadding} inline-flex shrink-0 items-center gap-1 text-sm font-semibold hover:underline`}>Hammasi<Icon name="right" className="h-4 w-4" /></Link>
           </div>
           <ProductGrid products={related} />
         </section>
