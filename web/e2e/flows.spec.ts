@@ -43,7 +43,8 @@ test("tasdiqlash oynasi: «Ortga», Esc va fon — yoʻq; brauzer oʻz oynasini 
   await remove.click();
   await page.mouse.click(5, 5);
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText("Navoiy 10")).toBeVisible();
+  // Yopilgan oynaning matni DOM'da yana bir lahza turadi: manzil faqat sahifaning oʻzidan qidiriladi.
+  await expect(page.getByRole("main").getByText("Navoiy 10")).toBeVisible();
 
   await remove.click();
   await answerConfirm(page, "Oʻchirish");
