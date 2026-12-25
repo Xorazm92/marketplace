@@ -18,6 +18,10 @@ const METHOD_HINT: Record<string, string> = {
 };
 const option = (selected: boolean) => `flex cursor-pointer gap-3 rounded-2xl border-2 p-4 transition ${selected ? "border-ink bg-paper" : "border-line bg-white hover:border-[#b8b8b8]"}`;
 
+type Shipping = { flat_fee: number; free_from: number };
+// Server bilan bir xil qoida (OrderService.shippingFee); yakuniy summani baribir server hisoblaydi.
+const shippingFor = (amount: number, rules: Shipping) => (rules.free_from > 0 && amount >= rules.free_from ? 0 : rules.flat_fee);
+
 function Checkout() {
   const router = useRouter();
   const { reloadCart } = useSession();
@@ -55,8 +59,8 @@ function Checkout() {
     );
   }
 
-  // Server bilan bir xil qoida (OrderService.shippingFee); yakuniy summani baribir server hisoblaydi.
-  const shippingFee = shipping.free_from > 0 && cart.total_amount >= shipping.free_from ? 0 : shipping.flat_fee;
+  const shippingFee = shippingFor(cart.total_amount, shipping);
+  const total = cart.total_amount + shippingFee;
 
   const blocked = cart.items.some((item) => item.problem);
 
@@ -72,13 +76,22 @@ function Checkout() {
           address_id: addressId,
           payment_method: method,
           notes: notes || undefined,
+          expected_total: total,
         },
       });
     } catch (e) {
-      setError(errorText(e));
+      // Odatiy sabab — mahsulot shu orada tugagan yoki narxi oʻzgargan: savat va yetkazish qayta soʻraladi.
+      // Tugma shundan keyin ochiladi — xaridor yangi summani koʻrmasdan qayta bosmasin.
+      const fresh = await Promise.all([api<CartResponse>("/cart"), api<Shipping>("/shipping")]).catch(() => null);
+      let change = "";
+      if (fresh) {
+        const next = fresh[0].total_amount + shippingFor(fresh[0].total_amount, fresh[1]);
+        if (next !== total) change = `. Jami avval ${formatSum(total)} edi, endi ${formatSum(next)}`;
+        setCart(fresh[0]);
+        setShipping(fresh[1]);
+      }
+      setError(errorText(e) + change);
       setBusy(false);
-      // Odatiy sabab — mahsulot shu orada tugagan: qaysi biri ekani savatdan koʻrinadi.
-      api<CartResponse>("/cart").then(setCart).catch(() => undefined);
       return;
     }
     // Shu yerdan boshlab buyurtma yaratilgan va savat serverda boʻshagan. Keyingi qadam
@@ -160,7 +173,7 @@ function Checkout() {
         <div className="space-y-2 border-t border-line pt-4">
           <div className="flex justify-between"><span>Mahsulotlar</span><span>{formatSum(cart.total_amount)}</span></div>
           <div className="flex justify-between"><span>Yetkazish</span><span>{shippingFee ? formatSum(shippingFee) : "Bepul"}</span></div>
-          <div className="flex justify-between text-lg"><span>Jami</span><span className="font-bold">{formatSum(cart.total_amount + shippingFee)}</span></div>
+          <div className="flex justify-between text-lg"><span>Jami</span><span className="font-bold">{formatSum(total)}</span></div>
         </div>
         {shipping.free_from > 0 && shippingFee > 0 && (
           <p className="text-sm text-ink-soft">{formatSum(shipping.free_from)}dan boshlab yetkazish bepul.</p>

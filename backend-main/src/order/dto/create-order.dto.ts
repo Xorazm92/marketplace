@@ -5,6 +5,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
@@ -49,6 +50,13 @@ export class CreateOrderDto {
   @IsString()
   @MaxLength(500)
   notes?: string;
+
+  // Xaridor ekranda ko'rgan jami summa. Hisobga kirmaydi — faqat solishtiriladi: sahifa ochiq
+  // turganda narx o'zgargan bo'lsa, buyurtma xaridor ko'rmagan summaga ochilmasin (409).
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  expected_total?: number;
 }
 
 export class ListOrdersQuery {
