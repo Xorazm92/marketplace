@@ -71,8 +71,7 @@ export class AddressesService {
   async create(userId: number, dto: AddressDto) {
     const data = await this.clean(dto);
     return this.prisma.$transaction(async (tx) => {
-      const count = await tx.address.count({ where: { user_id: userId } });
-      const isMain = dto.is_main || count === 0;
+      const isMain = dto.is_main || (await tx.address.count({ where: { user_id: userId, is_main: true } })) === 0;
       if (isMain) await tx.address.updateMany({ where: { user_id: userId }, data: { is_main: false } });
       return tx.address.create({ data: { ...data, user_id: userId, is_main: isMain }, select: ADDRESS_SELECT });
     });
@@ -93,7 +92,13 @@ export class AddressesService {
     // Buyurtmaga bog'langan manzil o'chirilmaydi: buyurtmada nusxasi bor, lekin FK saqlanadi.
     const used = await this.prisma.order.count({ where: { shipping_address_id: id } });
     if (used > 0) throw new BadRequestException("Bu manzil buyurtmalarda ishlatilgan, uni o'chirib bo'lmaydi");
-    await this.prisma.address.delete({ where: { id } });
+    await this.prisma.$transaction(async (tx) => {
+      const { is_main } = await tx.address.delete({ where: { id }, select: { is_main: true } });
+      if (!is_main) return;
+      // Asosiysiz qolmasin: ro'yxatda birinchi turadigani (eng yangisi) asosiy bo'ladi.
+      const next = await tx.address.findFirst({ where: { user_id: userId }, orderBy: { id: 'desc' }, select: { id: true } });
+      if (next) await tx.address.update({ where: { id: next.id }, data: { is_main: true } });
+    });
     return { success: true };
   }
 

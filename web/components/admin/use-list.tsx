@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { inputStyles } from "@/components/ui";
-import { errorText } from "@/lib/client-api";
+import { errorText, pageNumber } from "@/lib/client-api";
 import type { Page } from "@/lib/types";
 import { adminApi } from "./admin-session";
 
@@ -30,7 +30,7 @@ export function useAdminList<T>(endpoint: string, filters: string[] = []) {
   const [data, setData] = useState<Page<T> | null>(null);
   const [error, setError] = useState("");
 
-  const params = new URLSearchParams({ page: /^[1-9]\d{0,5}$/.exec(search.get("page") ?? "")?.[0] ?? "1", limit: "30" });
+  const params = new URLSearchParams({ page: String(pageNumber(search.get("page"))), limit: "30" });
   for (const key of filters) if (search.get(key)) params.set(key, search.get(key)!);
   if (q) params.set("q", q);
   const query = params.toString();

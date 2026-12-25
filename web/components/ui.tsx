@@ -19,6 +19,10 @@ export function ButtonLink({ variant = "primary", className = "", ...props }: Co
   return <Link className={`${buttonStyles[variant]} ${className}`} {...props} />;
 }
 
+// Matnli tugma va havolaning bosish maydoni: koʻrinishi oʻzgarmaydi, lekin barmoq bilan tegish oson —
+// ilgari jadvaldagi "Bloklash" bor-yoʻgʻi 20px balandlikda edi. Manfiy chekka qator balandligini saqlaydi.
+export const tapArea = "inline-block py-3 -my-3 md:py-2 md:-my-2";
+
 // Yordamchi matn label'dan tashqarida: aks holda u maydonning nomiga qo'shilib ketadi
 // (ekran o'quvchisi "Manzil Ko'cha, uy..." deb o'qiydi).
 export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {

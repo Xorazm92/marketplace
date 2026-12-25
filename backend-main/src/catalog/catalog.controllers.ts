@@ -94,6 +94,12 @@ export class AdminProductsController {
     return this.products.addImages(id, files);
   }
 
+  @Put(':id/images/:imageId/primary')
+  @AllowModerator()
+  setPrimaryImage(@Param('id', ParseIntPipe) id: number, @Param('imageId', ParseIntPipe) imageId: number) {
+    return this.products.setPrimaryImage(id, imageId);
+  }
+
   @Delete(':id/images/:imageId')
   @AllowModerator()
   removeImage(@Param('id', ParseIntPipe) id: number, @Param('imageId', ParseIntPipe) imageId: number) {

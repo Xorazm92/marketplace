@@ -7,7 +7,7 @@ import { Table } from "@/components/admin/table";
 import { useConfirm } from "@/components/confirm-dialog";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
 import { Button, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
-import { errorText, isId } from "@/lib/client-api";
+import { errorText, isId, isMissing } from "@/lib/client-api";
 import { formatDate, formatSum, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { AdminOrder } from "@/lib/types";
 
@@ -32,12 +32,14 @@ function OrderView({ id }: { id: string }) {
   const [refundNote, setRefundNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState(false);
   const confirm = useConfirm();
 
-  const load = useCallback(() => adminApi<AdminOrder>(`/admin/orders/${id}`).then(setOrder).catch((e) => setError(errorText(e))), [id]);
+  const load = useCallback(() => adminApi<AdminOrder>(`/admin/orders/${id}`).then(setOrder).catch((e) => (isMissing(e) ? setMissing(true) : setError(errorText(e)))), [id]);
   useEffect(() => {
     load();
   }, [load]);
+  if (missing) notFound();
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
 
   const move = async (status: string) => {

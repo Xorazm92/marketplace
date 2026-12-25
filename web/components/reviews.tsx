@@ -8,7 +8,7 @@ import type { Page, Review, ReviewStats } from "@/lib/types";
 import { useConfirm } from "./confirm-dialog";
 import { Stars } from "./product-card";
 import { useSession } from "./session";
-import { Button, ErrorNote, Field, inputStyles } from "./ui";
+import { Button, ErrorNote, Field, inputStyles, tapArea } from "./ui";
 
 // Birinchi sahifa serverda shu son bilan soʻraladi (serverApi.reviews).
 const PAGE_SIZE = 20;
@@ -141,8 +141,8 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
           )}
           {own && !open && (
             <div className="flex gap-4 text-sm font-semibold">
-              <button className="underline underline-offset-4" onClick={edit}>Sharhimni tahrirlash</button>
-              <button className="text-block-red hover:underline" onClick={remove} disabled={busy}>Sharhimni oʻchirish</button>
+              <button className={`${tapArea} underline underline-offset-4`} onClick={edit}>Sharhimni tahrirlash</button>
+              <button className={`${tapArea} text-block-red hover:underline`} onClick={remove} disabled={busy}>Sharhimni oʻchirish</button>
             </div>
           )}
           {!open && <ErrorNote>{error}</ErrorNote>}

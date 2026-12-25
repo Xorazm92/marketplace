@@ -33,7 +33,10 @@ test("maʼlumot sahifalari: narx serverdan; raqam berilmagan boʻlsa soxta telef
 
   const sitemap = await request.get("/sitemap.xml");
   expect(sitemap.status()).toBe(200);
-  expect(await sitemap.text()).toContain("/p/demo-1</loc>");
+  const xml = await sitemap.text();
+  expect(xml).toContain("/p/demo-1</loc>");
+  // Ochilmaydigan sahifa qidiruv tizimiga berilmaydi.
+  expect(xml).not.toContain("/contacts");
   expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
 });
 

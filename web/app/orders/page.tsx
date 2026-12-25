@@ -1,24 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, errorText } from "@/lib/client-api";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { api, errorText, pageNumber } from "@/lib/client-api";
 import { formatDate, formatSum } from "@/lib/format";
 import type { Order, Page } from "@/lib/types";
-import { Pager } from "@/components/admin/table";
 import { AccountNav } from "@/components/account-nav";
 import { StatusBadge } from "@/components/order-status";
+import { Pagination } from "@/components/pagination";
 import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
 import { ButtonLink, Empty, ErrorNote, Spinner } from "@/components/ui";
 
+// Sahifa raqami manzilda: buyurtmadan "Orqaga" qaytilganda oʻsha sahifa ochiladi (katalogdagi kabi).
+const pageHref = (page: number) => (page > 1 ? `/orders?page=${page}` : "/orders");
+
 function Orders() {
+  const router = useRouter();
+  const page = pageNumber(useSearchParams().get("page"));
   const [data, setData] = useState<Page<Order> | null>(null);
   const [error, setError] = useState("");
-  const [page, setPage] = useState(1);
   useEffect(() => {
-    api<Page<Order>>(`/orders?limit=20&page=${page}`).then(setData).catch((e) => setError(errorText(e)));
-  }, [page]);
+    let stale = false;
+    api<Page<Order>>(`/orders?limit=20&page=${page}`)
+      .then((result) => {
+        if (stale) return;
+        // Oxirgidan keyingi sahifa boʻsh: "Hali buyurtma yoʻq" deyish yolgʻon boʻlardi.
+        if (!result.items.length && page > 1) return router.replace(pageHref(result.pages));
+        setData(result);
+        setError("");
+      })
+      .catch((e) => !stale && setError(errorText(e)));
+    return () => {
+      stale = true;
+    };
+  }, [page, router]);
 
   if (!data) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   if (!data.items.length) {
@@ -52,7 +69,7 @@ function Orders() {
         </li>
       ))}
     </ul>
-    <Pager page={data.page} pages={data.pages} onPage={setPage} />
+    <Pagination page={data.page} pages={data.pages} href={pageHref} />
     </div>
   );
 }
@@ -63,7 +80,9 @@ export default function OrdersPage() {
       <h1 className="text-3xl sm:text-4xl">Buyurtmalarim</h1>
       <AccountNav />
       <RequireUser>
-        <Orders />
+        <Suspense>
+          <Orders />
+        </Suspense>
       </RequireUser>
     </div>
   );

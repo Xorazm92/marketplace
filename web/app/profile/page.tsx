@@ -9,7 +9,7 @@ import { AddressForm, AddressLine } from "@/components/address-form";
 import { useConfirm } from "@/components/confirm-dialog";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
-import { Button, cardStyles, ErrorNote, Field, inputStyles } from "@/components/ui";
+import { Button, cardStyles, ErrorNote, Field, inputStyles, tapArea } from "@/components/ui";
 
 function Profile() {
   const router = useRouter();
@@ -51,6 +51,8 @@ function Profile() {
     try {
       await api(`/addresses/${address.id}`, { method: "DELETE" });
       setAddresses((list) => list.filter((a) => a.id !== address.id));
+      // Asosiysi oʻchirilsa, oʻrniga qaysi biri asosiy boʻlishini server tanlaydi.
+      if (address.is_main) setAddresses(await api<Address[]>("/addresses"));
     } catch (e) {
       setError(errorText(e));
     }
@@ -73,7 +75,7 @@ function Profile() {
             {saved && <span className="text-sm font-semibold text-block-green">Saqlandi</span>}
           </div>
         </form>
-        <button className="font-semibold text-block-red hover:underline" onClick={async () => { await signOut(); router.replace("/"); }}>Chiqish</button>
+        <button className={`${tapArea} font-semibold text-block-red hover:underline`} onClick={async () => { await signOut(); router.replace("/"); }}>Chiqish</button>
       </section>
       <section className="space-y-4">
         <h2 className="text-xl font-bold sm:text-2xl">Manzillar</h2>
@@ -88,9 +90,9 @@ function Profile() {
           <div key={address.id} className={`${cardStyles} space-y-3 p-5`}>
             <AddressLine address={address} />
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-              {address.is_main ? <span className="text-block-green">Asosiy manzil</span> : <button className="hover:underline" onClick={() => makeMain(address.id)}>Asosiy qilish</button>}
-              <button className="hover:underline" onClick={() => { setEditingId(address.id); setAdding(false); }}>Tahrirlash</button>
-              <button className="text-block-red hover:underline" onClick={() => removeAddress(address)}>Oʻchirish</button>
+              {address.is_main ? <span className="text-block-green">Asosiy manzil</span> : <button className={`${tapArea} hover:underline`} onClick={() => makeMain(address.id)}>Asosiy qilish</button>}
+              <button className={`${tapArea} hover:underline`} onClick={() => { setEditingId(address.id); setAdding(false); }}>Tahrirlash</button>
+              <button className={`${tapArea} text-block-red hover:underline`} onClick={() => removeAddress(address)}>Oʻchirish</button>
             </div>
           </div>
         ))}

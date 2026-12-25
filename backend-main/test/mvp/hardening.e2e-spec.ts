@@ -5,6 +5,7 @@ import { createAddress, createTestApp, loginAdmin, loginUser, resetDatabase, see
 
 // Kichik PNG (1x1): rasm yuklash testlari uchun.
 const PNG = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
 describe('mustahkamlash (e2e)', () => {
   let t: TestApp;
@@ -126,7 +127,6 @@ describe('mustahkamlash (e2e)', () => {
 
   describe('admin rollari (docs/PERMISSIONS.md)', () => {
     type Role = 'SUPER_ADMIN' | 'ADMIN' | 'MODERATOR';
-    type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
     it('har endpoint har rol uchun matritsadagi natijani beradi', async () => {
       const { product, region } = await seedCatalog(t);
@@ -164,6 +164,7 @@ describe('mustahkamlash (e2e)', () => {
         ['delete', '/admin/products/999999', undefined, A],
         ['put', `/admin/products/${product.id}/stock`, {}, A],
         ['post', `/admin/products/${product.id}/images`, undefined, M],
+        ['put', `/admin/products/${product.id}/images/999999/primary`, undefined, M],
         ['delete', `/admin/products/${product.id}/images/999999`, undefined, M],
         ['get', '/admin/reviews', undefined, A],
         ['delete', '/admin/reviews/999999', undefined, A],
@@ -263,6 +264,32 @@ describe('mustahkamlash (e2e)', () => {
       }
       await t.http().patch('/api/v1/category/abc').set('Authorization', `Bearer ${admin}`).send({ name: 'x' }).expect(400);
       await t.http().delete('/api/v1/category/1.5').set('Authorization', `Bearer ${admin}`).expect(400);
+    });
+
+    it('int4 ga sig\'maydigan raqam: manzilda — 404, tana va filtrda — 400; 500 emas', async () => {
+      const { product } = await seedCatalog(t);
+      const user = { Authorization: `Bearer ${(await loginUser(t)).access_token}` };
+      const admin = { Authorization: `Bearer ${await loginAdmin(t)}` };
+      const BIG = 99999999999;
+      const cases: Array<[Method, string, Record<string, string>, object | undefined, number]> = [
+        ['get', `/orders/${BIG}`, user, undefined, 404],
+        ['post', `/orders/${BIG}/cancel`, user, undefined, 404],
+        ['post', `/payments/checkout/${BIG}`, user, undefined, 404],
+        ['delete', `/addresses/${BIG}`, user, undefined, 404],
+        ['get', `/admin/orders/${BIG}`, admin, undefined, 404],
+        ['get', `/admin/products/${BIG}`, admin, undefined, 404],
+        ['get', `/category/${BIG}`, {}, undefined, 404],
+        // int4 chegarasidagi id — odatdagi yo'l bilan 404.
+        ['get', '/orders/2147483647', user, undefined, 404],
+        ['get', `/products?category_id=${BIG}`, {}, undefined, 400],
+        ['post', '/cart/add', user, { product_id: BIG, quantity: 1 }, 400],
+        ['put', `/admin/products/${product.id}/stock`, admin, { stock_quantity: BIG, expected_quantity: 5 }, 400],
+      ];
+      for (const [method, path, headers, body, status] of cases) {
+        const res = await t.http()[method](`/api/v1${path}`).set(headers).send(body);
+        expect([method, path, res.status]).toEqual([method, path, status]);
+      }
+      expect((await t.prisma.inventory.findFirstOrThrow()).stock_quantity).toBe(5);
     });
 
     it('ixtiyoriy maydon null bilan bo\'shatiladi; majburiy maydonga null — 400', async () => {

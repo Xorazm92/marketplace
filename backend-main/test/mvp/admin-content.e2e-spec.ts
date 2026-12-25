@@ -104,6 +104,63 @@ describe('admin kontenti va katalog ro\'yxati (e2e)', () => {
     expect(moved.body).toEqual(expect.objectContaining({ is_main: true, district: null, region: { id: other.id, name: other.name } }));
   });
 
+  it('asosiy manzil o\'chirilsa eng yangisi asosiy bo\'ladi; boshqasi o\'chirilsa asosiysi joyida qoladi', async () => {
+    const { region } = await seedCatalog(t);
+    const login = async (phone: string) => ({ Authorization: `Bearer ${(await loginUser(t, phone)).access_token}` });
+    const user = await login('+998901112233');
+    const other = await login('+998901112244');
+    const add = async (headers: Record<string, string>, address: string) =>
+      (await t.http().post('/api/v1/addresses').set(headers).send({ name: 'Uy', region_id: region.id, address }).expect(201)).body.id as number;
+    const list = async (headers: Record<string, string>) =>
+      ((await t.http().get('/api/v1/addresses').set(headers).expect(200)).body as Array<{ id: number; is_main: boolean }>).map((a) => [a.id, a.is_main]);
+    const [a, b, c] = [await add(user, 'A 1'), await add(user, 'B 2'), await add(user, 'D 3')];
+    const foreign = await add(other, 'Begona 4');
+
+    await t.http().delete(`/api/v1/addresses/${a}`).set(user).expect(200);
+    expect(await list(user)).toEqual([[c, true], [b, false]]);
+    await t.http().delete(`/api/v1/addresses/${b}`).set(user).expect(200);
+    expect(await list(user)).toEqual([[c, true]]);
+    await t.http().delete(`/api/v1/addresses/${c}`).set(user).expect(200);
+    expect(await list(user)).toEqual([]);
+    expect(await list(other)).toEqual([[foreign, true]]);
+
+    // Ilgari asosiysi o'chib, asosiysiz qolgan xaridor: yangi manzil asosiy bo'ladi.
+    await t.prisma.address.updateMany({ where: { id: foreign }, data: { is_main: false } });
+    const healed = await add(other, 'Yangi 5');
+    expect(await list(other)).toEqual([[healed, true], [foreign, false]]);
+  });
+
+  it('muqova rasm tanlanadi: katalog, savat va buyurtma shuni ko\'rsatadi; begona rasm — 404', async () => {
+    const { product, region } = await seedCatalog(t);
+    const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000001000000010806000000', 'hex');
+    const upload = t.http().post(`/api/v1/admin/products/${product.id}/images`).set(auth);
+    for (let i = 0; i < 3; i++) upload.attach('images', png, { filename: `${i}.png`, contentType: 'image/png' });
+    const images = (await upload.expect(201)).body.images as Array<{ id: number; url: string }>;
+    const choose = (productId: number, imageId: number) => t.http().put(`/api/v1/admin/products/${productId}/images/${imageId}/primary`).set(auth);
+
+    const chosen = (await choose(product.id, images[2].id).expect(200)).body.images as Array<{ id: number; is_primary: boolean }>;
+    expect(chosen.map((image) => [image.id, image.is_primary])).toEqual([[images[2].id, true], [images[0].id, false], [images[1].id, false]]);
+    expect((await t.http().get('/api/v1/products').expect(200)).body.items[0].images[0].url).toBe(images[2].url);
+
+    const user = await loginUser(t);
+    const customer = { Authorization: `Bearer ${user.access_token}` };
+    await t.http().post('/api/v1/cart/add').set(customer).send({ product_id: product.id, quantity: 1 }).expect(201);
+    expect((await t.http().get('/api/v1/cart').set(customer).expect(200)).body.items[0].product.product_image[0].url).toBe(images[2].url);
+    const order = await t.http().post('/api/v1/orders').set(customer)
+      .send({ items: [{ product_id: product.id, quantity: 1 }], address_id: await createAddress(t, user.access_token, region.id), payment_method: 'CASH' }).expect(201);
+    expect(order.body.items[0].image).toBe(images[2].url);
+
+    // Bir vaqtda ikki tanlov: baribir bitta muqova qoladi.
+    await Promise.all([choose(product.id, images[0].id).expect(200), choose(product.id, images[1].id).expect(200)]);
+    expect(await t.prisma.productImage.count({ where: { product_id: product.id, is_primary: true } })).toBe(1);
+
+    const stranger = await t.prisma.product.create({ data: { title: 'Kitob', slug: 'kitob', description: 'x', price: 1, currency_id: product.currency_id, is_checked: 'APPROVED' } });
+    await choose(stranger.id, images[0].id).expect(404);
+    await choose(product.id, 999999).expect(404);
+    expect(await t.prisma.productImage.count({ where: { product_id: product.id, is_primary: true } })).toBe(1);
+    for (const image of images) await t.http().delete(`/api/v1/admin/products/${product.id}/images/${image.id}`).set(auth).expect(200);
+  });
+
   it('sitemap: faqat ochiq mahsulotlar manzili', async () => {
     const { product } = await seedCatalog(t);
     await t.prisma.product.create({ data: { title: 'Yashirin', slug: 'yashirin', description: 'x', price: 1, currency_id: product.currency_id, is_checked: 'APPROVED', is_active: false } });

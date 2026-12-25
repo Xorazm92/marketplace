@@ -5,7 +5,7 @@ import { adminApi } from "@/components/admin/admin-session";
 import { Pager, Table } from "@/components/admin/table";
 import { SearchBox, useAdminList } from "@/components/admin/use-list";
 import { useConfirm } from "@/components/confirm-dialog";
-import { ErrorNote, Spinner } from "@/components/ui";
+import { ErrorNote, Spinner, tapArea } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
 
@@ -41,7 +41,7 @@ function Users() {
                 <td className="px-3 py-2">{u._count.orders}</td>
                 <td className="px-3 py-2">{formatDate(u.createdAt)}</td>
                 <td className="px-3 py-2 text-right">
-                  <button className={`font-semibold hover:underline ${u.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => toggle(u)}>
+                  <button className={`${tapArea} font-semibold hover:underline ${u.is_active ? "text-block-red" : "text-block-blue"}`} onClick={() => toggle(u)}>
                     {u.is_active ? "Bloklash" : "Blokdan chiqarish"}
                   </button>
                 </td>

@@ -100,6 +100,10 @@ export async function api<T = unknown>(path: string, options: Options = {}, retr
 // Manzildagi raqam: notoʻgʻrisi serverga yuborilmaydi — sahifa "topilmadi" deydi, ingliz tilidagi 400 yoki 500 emas.
 export const isId = (value: string) => /^[1-9]\d{0,8}$/.test(value);
 
+export const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
+// Roʻyxat sahifasi raqami (?page=): yaroqsizi — birinchi sahifa.
+export const pageNumber = (value: string | null) => Number(/^[1-9]\d{0,5}$/.exec(value ?? "")?.[0] ?? 1);
+
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : "Kutilmagan xato";
 }

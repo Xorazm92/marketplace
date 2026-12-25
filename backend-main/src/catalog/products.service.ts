@@ -184,6 +184,17 @@ export class ProductsService {
     return this.findAdmin(id);
   }
 
+  // Muqova — katalog, savat va buyurtmada ko'rinadigan rasm.
+  async setPrimaryImage(id: number, imageId: number) {
+    const product = await this.getRow(id);
+    if (!product.product_image.some((image) => image.id === imageId)) throw new NotFoundException('Rasm topilmadi');
+    await this.prisma.$transaction([
+      this.prisma.productImage.updateMany({ where: { product_id: id }, data: { is_primary: false } }),
+      this.prisma.productImage.update({ where: { id: imageId }, data: { is_primary: true } }),
+    ]);
+    return this.findAdmin(id);
+  }
+
   async removeImage(id: number, imageId: number) {
     const image = await this.prisma.productImage.findFirst({ where: { id: imageId, product_id: id } });
     if (!image) throw new NotFoundException('Rasm topilmadi');

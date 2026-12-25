@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Pager, Table } from "@/components/admin/table";
 import { SearchBox, useAdminList } from "@/components/admin/use-list";
 import { StatusBadge } from "@/components/order-status";
-import { ErrorNote, inputStyles, Spinner } from "@/components/ui";
+import { ErrorNote, inputStyles, Spinner, tapArea } from "@/components/ui";
 import { formatDate, formatSum, ORDER_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { AdminOrder } from "@/lib/types";
 
@@ -29,7 +29,7 @@ function Orders() {
           <Table head={["Raqam", "Xaridor", "Sana", "Summa", "Toʻlov", "Holat"]}>
             {data.items.map((o) => (
               <tr key={o.id}>
-                <td className="px-3 py-2"><Link href={`/admin/orders/${o.id}`} className="font-semibold text-ink underline underline-offset-4 hover:text-accent">{o.order_number}</Link></td>
+                <td className="px-3 py-2"><Link href={`/admin/orders/${o.id}`} className={`${tapArea} font-semibold text-ink underline underline-offset-4 hover:text-accent`}>{o.order_number}</Link></td>
                 <td className="px-3 py-2">{o.user.first_name} {o.user.phone_number}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatDate(o.createdAt)}</td>
                 <td className="px-3 py-2 whitespace-nowrap">{formatSum(o.final_amount)}</td>
