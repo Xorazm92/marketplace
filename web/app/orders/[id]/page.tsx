@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { notFound, useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { api, errorText } from "@/lib/client-api";
+import { api, errorText, isId } from "@/lib/client-api";
 import { formatDate, formatSum, PAYMENT_METHOD_LABEL } from "@/lib/format";
 import type { Order } from "@/lib/types";
+import { useConfirm } from "@/components/confirm-dialog";
 import { Icon } from "@/components/icons";
 import { OrderProgress, StatusBadge } from "@/components/order-status";
 import { ProductImage } from "@/components/product-card";
@@ -20,6 +21,7 @@ function OrderView() {
   const [order, setOrder] = useState<Order | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
 
   // Toʻlov sahifasidan qaytganda holat URLʼdan emas, serverdan olinadi.
   const load = useCallback(() => api<Order>(`/orders/${id}`).then(setOrder).catch((e) => setError(errorText(e))), [id]);
@@ -35,10 +37,11 @@ function OrderView() {
     let left = 12;
     const timer = setInterval(() => {
       if (--left < 0) clearInterval(timer);
-      else load();
+      // Fondagi soʻrov: tarmoq bir zum uzilsa, buyurtma ustida xato chiqib qolmasin.
+      else api<Order>(`/orders/${id}`).then(setOrder).catch(() => undefined);
     }, 5000);
     return () => clearInterval(timer);
-  }, [awaitingPayment, load]);
+  }, [awaitingPayment, id]);
 
   if (!order) return error ? <ErrorNote>{error}</ErrorNote> : <Spinner />;
   const canPay = awaitingPayment;
@@ -56,7 +59,7 @@ function OrderView() {
     }
   };
   const cancel = async () => {
-    if (!confirm("Buyurtmani bekor qilasizmi?")) return;
+    if (!(await confirm({ title: "Buyurtmani bekor qilasizmi?", text: "Uni tiklab boʻlmaydi, qaytadan buyurtma berish kerak boʻladi.", action: "Bekor qilish" }))) return;
     setBusy(true);
     setError("");
     try {
@@ -70,7 +73,7 @@ function OrderView() {
 
   return (
     <div className="space-y-6">
-      {isNew && order.payment_method === "CASH" && (
+      {isNew && order.payment_method === "CASH" && order.status === "PENDING" && (
         <p role="status" className="flex items-center gap-3 rounded-2xl bg-[#dcefe6] p-4 font-semibold"><Icon name="check" className="h-6 w-6 shrink-0 text-price" />Buyurtma qabul qilindi. Operator tez orada qoʻngʻiroq qiladi.</p>
       )}
       {payFailed && canPay && (
@@ -122,6 +125,8 @@ function OrderView() {
 }
 
 export default function OrderPage() {
+  const { id } = useParams<{ id: string }>();
+  if (!isId(id)) notFound();
   return (
     <RequireUser>
       <Suspense>

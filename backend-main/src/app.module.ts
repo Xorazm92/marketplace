@@ -28,6 +28,8 @@ import { HealthModule } from './health/health.module';
     // Redis storage kerak bo'ladi (docs/DEPLOYMENT.md).
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 300 }],
+      // Bu matn kirish sahifasida xaridorga ko'rinadi.
+      errorMessage: "Juda ko'p urinish. Birozdan keyin qayta urinib ko'ring",
       skipIf: () => process.env.NODE_ENV === 'test',
     }),
     PrismaModule,

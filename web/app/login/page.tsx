@@ -8,10 +8,23 @@ import { LogoMark } from "@/components/logo";
 import { useSession } from "@/components/session";
 import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
 
+// Faqat ichki manzilga qaytaramiz: `next=https://...` bilan tashqi saytga yoʻnaltirib boʻlmasin.
+// Satr boshini tekshirish yetmaydi: brauzer `/\evil.com` ni ham `//evil.com` deb oʻqiydi,
+// shuning uchun manzil brauzerning oʻzi bilan tahlil qilinib, origin solishtiriladi.
+function safeTarget(next: string | null): string {
+  if (!next || !next.startsWith("/")) return "/";
+  try {
+    const url = new URL(next, window.location.origin);
+    return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/";
+  } catch {
+    return "/";
+  }
+}
+
 function LoginForm() {
   const router = useRouter();
   const next = useSearchParams().get("next");
-  const { signIn } = useSession();
+  const { user, signIn } = useSession();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
@@ -19,18 +32,10 @@ function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Faqat ichki manzilga qaytaramiz: `next=https://...` bilan tashqi saytga yoʻnaltirib boʻlmasin.
-  // Satr boshini tekshirish yetmaydi: brauzer `/\evil.com` ni ham `//evil.com` deb oʻqiydi,
-  // shuning uchun manzil brauzerning oʻzi bilan tahlil qilinib, origin solishtiriladi.
-  const safeTarget = () => {
-    if (!next || !next.startsWith("/")) return "/";
-    try {
-      const url = new URL(next, window.location.origin);
-      return url.origin === window.location.origin ? url.pathname + url.search + url.hash : "/";
-    } catch {
-      return "/";
-    }
-  };
+  // Kod tasdiqlanganda ham, allaqachon kirgan xaridor bu sahifani ochganda ham (eski havola, "Orqaga").
+  useEffect(() => {
+    if (user) router.replace(safeTarget(next));
+  }, [user, next, router]);
 
   // Server bitta raqamga daqiqasiga bitta kod yuboradi (OtpService) — tugma shu vaqtda oʻchiq turadi.
   // Qolgan vaqt tugash paytidan hisoblanadi: xaridor SMS ilovasiga oʻtganda brauzer taymerlarni sekinlashtiradi
@@ -73,7 +78,6 @@ function LoginForm() {
         body: { phone_number: phone, code, first_name: firstName || undefined },
       });
       signIn(res, res.user);
-      router.replace(safeTarget());
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -100,7 +104,7 @@ function LoginForm() {
         <form onSubmit={verify} className="space-y-4">
           <p className="text-center text-ink-soft">
             Kod {phone} raqamiga yuborildi.{" "}
-            <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setStep("phone")}>Raqamni oʻzgartirish</button>
+            <button type="button" className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => { setStep("phone"); setError(""); }}>Raqamni oʻzgartirish</button>
           </p>
           <Field label="SMS kod">
             <input className={`${inputStyles} text-2xl tracking-[0.4em]`} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" required autoFocus />

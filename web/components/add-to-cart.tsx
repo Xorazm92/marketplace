@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { api, errorText } from "@/lib/client-api";
+import { api, ApiError, errorText, getTokens } from "@/lib/client-api";
 import { Icon } from "./icons";
 import { useSession } from "./session";
 import { Button, ErrorNote, QuantityStepper } from "./ui";
 
 export function AddToCart({ productId, inStock, min, max, price }: { productId: number; inStock: boolean; min: number; max: number | null; price: string }) {
-  const { user, reloadCart } = useSession();
+  const { reloadCart } = useSession();
   const router = useRouter();
   const least = Math.max(1, min);
   const [quantity, setQuantity] = useState(least);
@@ -29,10 +29,9 @@ export function AddToCart({ productId, inStock, min, max, price }: { productId: 
   if (!inStock) return null;
 
   const add = async () => {
-    if (!user) {
-      router.push(`/login?next=${encodeURIComponent(location.pathname)}`);
-      return;
-    }
+    const signIn = () => router.push(`/login?next=${encodeURIComponent(location.pathname)}`);
+    // Token boʻyicha: sahifa endi ochilganda sessiya hali yuklanmagan, kirgan xaridor ham "mehmon" koʻrinadi.
+    if (!getTokens("user")) return signIn();
     setState("saving");
     setError("");
     try {
@@ -40,8 +39,9 @@ export function AddToCart({ productId, inStock, min, max, price }: { productId: 
       await reloadCart();
       setState("added");
     } catch (e) {
-      setError(errorText(e));
       setState("idle");
+      if (e instanceof ApiError && e.status === 401) return signIn();
+      setError(errorText(e));
     }
   };
   const label = state === "saving" ? "Qoʻshilmoqda" : "Savatga qoʻshish";

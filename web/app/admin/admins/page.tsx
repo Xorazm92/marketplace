@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminApi, useAdmin, type Admin } from "@/components/admin/admin-session";
 import { Table } from "@/components/admin/table";
+import { useConfirm } from "@/components/confirm-dialog";
 import { Button, ErrorNote, Field, inputStyles } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 
@@ -14,6 +15,7 @@ export default function AdminAccountsPage() {
   const [items, setItems] = useState<Row[]>([]);
   const [form, setForm] = useState(blank);
   const [error, setError] = useState("");
+  const confirm = useConfirm();
 
   const load = useCallback(() => adminApi<Row[]>("/admin/admins").then(setItems).catch((e) => setError(errorText(e))), []);
   useEffect(() => {
@@ -34,6 +36,8 @@ export default function AdminAccountsPage() {
     }
   };
   const toggle = async (row: Row) => {
+    if (row.is_active && !(await confirm({ title: `${row.first_name} ${row.last_name} hisobini oʻchirasizmi?`, text: "U paneldan darhol chiqariladi. Keyin qayta faollashtirish mumkin.", action: "Oʻchirish" }))) return;
+    setError("");
     try {
       await adminApi(`/admin/admins/${row.id}/active`, { method: "PATCH", body: { is_active: !row.is_active } });
       await load();

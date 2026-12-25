@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, Logger, NotFoundExc
 import { ConfigService } from '@nestjs/config';
 import { OrderStatus, Prisma } from '@prisma/client';
 import { randomBytes } from 'crypto';
+import { PRODUCT_INCLUDE } from '../catalog/products.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { defaultCurrencyId } from '../common/currency';
 import { enabledPaymentMethods } from '../payments/methods';
@@ -21,7 +22,8 @@ const ORDER_INCLUDE = {
   items: {
     include: {
       product: {
-        select: { id: true, title: true, slug: true, product_image: { where: { is_primary: true }, take: 1, select: { url: true } } },
+        // Asosiysi o'chirilgan bo'lsa keyingi rasm: faqat `is_primary` so'ralsa, buyurtma rasmsiz qolardi.
+        select: { id: true, title: true, slug: true, product_image: { ...PRODUCT_INCLUDE.product_image, take: 1, select: { url: true } } },
       },
     },
   },

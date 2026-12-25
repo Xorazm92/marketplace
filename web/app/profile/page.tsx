@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import type { Address, User } from "@/lib/types";
 import { AddressForm, AddressLine } from "@/components/address-form";
+import { useConfirm } from "@/components/confirm-dialog";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
 import { Button, cardStyles, ErrorNote, Field, inputStyles } from "@/components/ui";
@@ -19,6 +20,7 @@ function Profile() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const confirm = useConfirm();
 
   useEffect(() => {
     api<Address[]>("/addresses").then(setAddresses).catch((e) => setError(errorText(e)));
@@ -43,11 +45,12 @@ function Profile() {
       setError(errorText(e));
     }
   };
-  const removeAddress = async (id: number) => {
+  const removeAddress = async (address: Address) => {
+    if (!(await confirm({ title: `"${address.name}" manzilini oʻchirasizmi?`, text: address.address, action: "Oʻchirish" }))) return;
     setError("");
     try {
-      await api(`/addresses/${id}`, { method: "DELETE" });
-      setAddresses((list) => list.filter((a) => a.id !== id));
+      await api(`/addresses/${address.id}`, { method: "DELETE" });
+      setAddresses((list) => list.filter((a) => a.id !== address.id));
     } catch (e) {
       setError(errorText(e));
     }
@@ -87,7 +90,7 @@ function Profile() {
             <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
               {address.is_main ? <span className="text-block-green">Asosiy manzil</span> : <button className="hover:underline" onClick={() => makeMain(address.id)}>Asosiy qilish</button>}
               <button className="hover:underline" onClick={() => { setEditingId(address.id); setAdding(false); }}>Tahrirlash</button>
-              <button className="text-block-red hover:underline" onClick={() => removeAddress(address.id)}>Oʻchirish</button>
+              <button className="text-block-red hover:underline" onClick={() => removeAddress(address)}>Oʻchirish</button>
             </div>
           </div>
         ))}

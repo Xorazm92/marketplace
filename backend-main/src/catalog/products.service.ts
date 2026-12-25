@@ -87,7 +87,8 @@ export class ProductsService {
   }
 
   async findPublic(idOrSlug: string) {
-    const where: Prisma.ProductWhereInput = /^\d+$/.test(idOrSlug)
+    // 9 xonagacha: undan uzuni int32 ga sig'may, 404 o'rniga 500 berardi.
+    const where: Prisma.ProductWhereInput = /^\d{1,9}$/.test(idOrSlug)
       ? { ...PUBLIC_WHERE, id: Number(idOrSlug) }
       : { ...PUBLIC_WHERE, slug: idOrSlug };
     const product = await this.prisma.product.findFirst({ where, include: PRODUCT_INCLUDE });
@@ -149,9 +150,10 @@ export class ProductsService {
     this.checkPrices({ price, original_price: original, ...dto });
     await this.prisma.product.update({
       where: { id },
+      // `slug` nom bilan o'zgarmaydi (bo'limlarda ham): aks holda nomdagi imlo xatosi tuzatilganda
+      // xaridorlar yuborgan va qidiruv tizimi biladigan havola 404 berardi.
       data: {
         ...dto,
-        ...(dto.title && dto.title !== current.title ? { slug: makeSlug(dto.title) } : {}),
         discount_percentage: discountPercent(price, original),
       },
     });
@@ -168,12 +170,14 @@ export class ProductsService {
   async addImages(id: number, files: Express.Multer.File[]) {
     if (!files?.length) throw new BadRequestException('Rasm tanlanmagan');
     const product = await this.getRow(id);
-    const hasPrimary = product.product_image.some((image) => image.is_primary);
+    // Birinchi yuklangan rasm — muqova. Asosiysi o'chirilgan mahsulotda muqova qolganlarining birinchisi:
+    // keyin qo'shilgan rasm uning o'rnini jimgina egallab olmaydi.
+    const first = product.product_image.length === 0;
     await this.prisma.productImage.createMany({
       data: files.map((file, index) => ({
         product_id: id,
         url: `/uploads/${file.filename}`,
-        is_primary: !hasPrimary && index === 0,
+        is_primary: first && index === 0,
         sort_order: product.product_image.length + index,
       })),
     });

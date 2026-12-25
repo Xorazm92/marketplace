@@ -89,6 +89,8 @@ export type CartResponse = {
   items: Array<{
     id: number;
     quantity: number;
-    product: { id: number; title: string; slug: string; price: string; is_active: boolean; product_image: ProductImage[] };
+    // Shu holda buyurtma oʻtmasligining sababi (sotuvdan olingan, tugagan, miqdor chegarasi); null — hammasi joyida.
+    problem: string | null;
+    product: { id: number; title: string; slug: string; price: string; is_active: boolean; min_order_quantity: number; max_order_quantity: number | null; product_image: ProductImage[] };
   }>;
 };

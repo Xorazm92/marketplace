@@ -58,6 +58,8 @@ function Checkout() {
   // Server bilan bir xil qoida (OrderService.shippingFee); yakuniy summani baribir server hisoblaydi.
   const shippingFee = shipping.free_from > 0 && cart.total_amount >= shipping.free_from ? 0 : shipping.flat_fee;
 
+  const blocked = cart.items.some((item) => item.problem);
+
   const placeOrder = async () => {
     if (!addressId || !method) return;
     setBusy(true);
@@ -75,6 +77,8 @@ function Checkout() {
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
+      // Odatiy sabab — mahsulot shu orada tugagan: qaysi biri ekani savatdan koʻrinadi.
+      api<CartResponse>("/cart").then(setCart).catch(() => undefined);
       return;
     }
     // Shu yerdan boshlab buyurtma yaratilgan va savat serverda boʻshagan. Keyingi qadam
@@ -87,6 +91,8 @@ function Checkout() {
     }
     try {
       const { payment_url } = await api<{ payment_url: string }>(`/payments/checkout/${order.id}`, { method: "POST" });
+      // Toʻlov sahifasidan "Orqaga" bosilganda xaridor boʻsh savatga emas, buyurtmasiga qaytadi.
+      window.history.replaceState(null, "", `/orders/${order.id}`);
       window.location.assign(payment_url);
     } catch {
       router.replace(`/orders/${order.id}?pay=failed`);
@@ -143,7 +149,10 @@ function Checkout() {
           {cart.items.map((item) => (
             <li key={item.id} className="flex items-center gap-3">
               <ProductImage src={item.product.product_image[0]?.url} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
-              <span className="min-w-0 flex-1 leading-snug">{item.product.title} × {item.quantity}</span>
+              <span className="min-w-0 flex-1 leading-snug">
+                {item.product.title} × {item.quantity}
+                {item.problem && <span className="block font-semibold text-block-red">{item.problem}</span>}
+              </span>
               <span className="shrink-0 font-semibold">{formatSum(Number(item.product.price) * item.quantity)}</span>
             </li>
           ))}
@@ -157,7 +166,8 @@ function Checkout() {
           <p className="text-sm text-ink-soft">{formatSum(shipping.free_from)}dan boshlab yetkazish bepul.</p>
         )}
         <ErrorNote>{error}</ErrorNote>
-        <Button className="w-full" onClick={placeOrder} disabled={busy || !addressId || !method}>
+        {blocked && <ButtonLink href="/cart" variant="secondary" className="w-full">Savatni toʻgʻrilash</ButtonLink>}
+        <Button className="w-full" onClick={placeOrder} disabled={busy || blocked || !addressId || !method}>
           {busy ? "Yuborilmoqda" : method === "CASH" ? "Buyurtma berish" : "Toʻlovga oʻtish"}
         </Button>
       </aside>

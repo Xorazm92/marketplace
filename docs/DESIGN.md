@@ -53,6 +53,9 @@ brauzerda hisoblangan uslublar. Tokenlar: `web/app/globals.css`.
   shartlari (serverdan) → "Mahsulot haqida" → tavsif. Pastda sharhlar taqsimoti va oʻxshash mahsulotlar.
   Telefonda savat tugmasi ekrandan chiqsa, pastda yopishqoq panel paydo boʻladi.
 - **Buyurtma holati** (`order-status.tsx`): chiziq bilan ulangan 5 ta doira; oʻtilgani toʻq va belgili.
+- **Tasdiqlash oynasi** (`confirm-dialog.tsx`, `useConfirm()`): qaytarib boʻlmaydigan amal oldidan. Sarlavha — savol, ostida oqibati,
+  tugmalar — «Ortga» (fokus shunda) va amal nomi. Brauzerning `confirm()` i ishlatilmaydi: Telegram va Instagram ichida u koʻrinmaydi.
+
 ## Qoidalar
 
 - Rang maʼnosiz bezak uchun ishlatilmaydi; yangi rang kerak boʻlsa — avval shu jadvalga.

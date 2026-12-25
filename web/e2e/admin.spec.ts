@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ADMIN, API, adminToken, bearer, signInAdmin, signInUser } from "./helpers";
+import { ADMIN, answerConfirm, API, adminToken, bearer, signInAdmin, signInUser } from "./helpers";
 
 test("admin: ixtiyoriy maydon boʻshatiladi; zaxira faqat koʻrilgan qiymat oʻzgarmagan boʻlsa yoziladi", async ({ page, request }) => {
   const admin = await signInAdmin(page, request);
@@ -58,11 +58,8 @@ test("admin: yoʻlda rad etilgan naqd buyurtma paneldan yopiladi va zaxira qayta
   expect(await stock()).toBe(before - 1);
 
   await page.goto(`/admin/orders/${order.id}`);
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("omborga qaytdimi");
-    return dialog.accept();
-  });
   await page.getByRole("button", { name: "Bekor qilindi" }).click();
+  await answerConfirm(page, "Buyurtmani bekor qilish", "omborga qaytdimi");
   await expect(page.getByText("Bu buyurtma yakunlangan.")).toBeVisible();
   expect(await stock()).toBe(before);
 });

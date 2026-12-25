@@ -1,35 +1,31 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense } from "react";
 import { adminApi } from "@/components/admin/admin-session";
 import { Pager, Table } from "@/components/admin/table";
+import { useAdminList } from "@/components/admin/use-list";
+import { useConfirm } from "@/components/confirm-dialog";
 import { ErrorNote, Spinner } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
-import type { Page } from "@/lib/types";
 
 type Row = {
   id: number; rating: number; title: string | null; comment: string | null; createdAt: string;
   user: { first_name: string; phone_number: string }; product: { id: number; title: string };
 };
 
-export default function AdminReviewsPage() {
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Page<Row> | null>(null);
-  const [error, setError] = useState("");
-
-  const load = useCallback(() => adminApi<Page<Row>>(`/admin/reviews?page=${page}&limit=30`).then(setData).catch((e) => setError(errorText(e))), [page]);
-  useEffect(() => {
-    load();
-  }, [load]);
+function Reviews() {
+  const list = useAdminList<Row>("/admin/reviews");
+  const { data, error, setError } = list;
+  const confirm = useConfirm();
 
   const remove = async (row: Row) => {
-    if (!confirm("Sharh butunlay oʻchiriladi va reyting qayta hisoblanadi. Davom etasizmi?")) return;
+    if (!(await confirm({ title: "Sharh oʻchirilsinmi?", text: "U butunlay oʻchiriladi va mahsulot reytingi qayta hisoblanadi.", action: "Oʻchirish" }))) return;
     setError("");
     try {
       await adminApi(`/admin/reviews/${row.id}`, { method: "DELETE" });
-      await load();
+      list.reload();
     } catch (e) {
       setError(errorText(e));
     }
@@ -53,9 +49,17 @@ export default function AdminReviewsPage() {
               </tr>
             ))}
           </Table>
-          <Pager page={data.page} pages={data.pages} onPage={setPage} />
+          <Pager page={data.page} pages={data.pages} onPage={list.setPage} />
         </>
       )}
     </div>
+  );
+}
+
+export default function AdminReviewsPage() {
+  return (
+    <Suspense>
+      <Reviews />
+    </Suspense>
   );
 }

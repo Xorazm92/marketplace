@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
-import { API, adminToken, bearer, signInAdmin, signInUser } from "./helpers";
+import { answerConfirm, API, adminToken, bearer, signInAdmin, signInUser } from "./helpers";
 
 // Click oʻrnida testning oʻzi: Prepare va Complete tasodifiy kalit bilan imzolanadi.
 async function payWithClick(request: APIRequestContext, orderId: number, amount: number) {
@@ -42,11 +42,8 @@ test("Click: pul kabinetdan qaytarilgach super admin buyurtmani yopadi; oddiy ad
   const mark = page.getByRole("button", { name: "Pul qaytarildi" });
   await expect(mark).toBeDisabled();
   await page.getByLabel("Click kabinetidagi qaytarish raqami yoki izoh").fill("Qaytarish 445566");
-  page.once("dialog", (dialog) => {
-    expect(dialog.message()).toContain("haqiqatan qaytarildimi");
-    return dialog.accept();
-  });
   await mark.click();
+  await answerConfirm(page, "Ha, qaytarildi", "haqiqatan qaytarildimi");
   await expect(page.getByText("Bu buyurtma yakunlangan.")).toBeVisible();
   await expect(page.getByText("Qaytarilgan").first()).toBeVisible();
   await expect(page.getByText(/Qaytarish 445566/)).toBeVisible();

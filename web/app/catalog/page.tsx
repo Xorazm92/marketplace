@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AGE_GROUPS } from "@/components/age-picker";
 import { CategoryTiles } from "@/components/category-tiles";
 import { Icon } from "@/components/icons";
@@ -65,6 +66,8 @@ export default async function CatalogPage(props: PageProps<"/catalog">) {
     const qs = next.toString();
     return qs ? `/catalog?${qs}` : "/catalog";
   };
+  // Mahsulotlar kamaygach eski havoladagi sahifa boʻsh qoladi: "topilmadi" deyish notoʻgʻri — ular bor, faqat oldinroqda.
+  if (!result.items.length && result.total > 0) redirect(href({ page: result.pages > 1 ? String(result.pages) : null }));
   const category = categories.find((c) => c.slug === active("category"));
   const age = AGE_GROUPS.find((group) => String(group.months) === active("age_months"));
   const title = active("q") ? `“${active("q")}” boʻyicha` : (category?.name ?? "Barcha mahsulotlar");

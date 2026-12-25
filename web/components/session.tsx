@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, getTokens, setTokens } from "@/lib/client-api";
-import type { CartResponse, User } from "@/lib/types";
+import type { CartResponse, Product, User } from "@/lib/types";
 
 type Session = {
   user: User | null;
@@ -11,6 +11,7 @@ type Session = {
   favorites: Set<number>;
   // false — mehmon (chaqiruvchi kirish sahifasiga yuboradi).
   toggleFavorite: (productId: number) => Promise<boolean>;
+  loadFavorites: () => Promise<Product[]>;
   signIn: (tokens: { access_token: string; refresh_token: string }, user: User) => void;
   signOut: () => Promise<void>;
   reloadCart: () => Promise<void>;
@@ -25,9 +26,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [cartCount, setCartCount] = useState(0);
   const [favorites, setFavorites] = useState<Set<number>>(() => new Set());
 
-  const reloadFavorites = useCallback(async () => {
-    const list = await (getTokens("user") ? api<{ product_ids: number[] }>("/wishlist").catch(() => null) : Promise.resolve(null));
-    setFavorites(new Set(list?.product_ids ?? []));
+  const loadFavorites = useCallback(async () => {
+    const list = await api<{ items: Product[]; product_ids: number[] }>("/wishlist");
+    setFavorites(new Set(list.product_ids));
+    return list.items;
   }, []);
 
   const reloadCart = useCallback(async () => {
@@ -41,9 +43,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const me = await (getTokens("user") ? api<User>("/auth/me").catch(() => null) : Promise.resolve(null));
     setUser(me);
     setReady(true);
-    if (me) await Promise.all([reloadCart(), reloadFavorites()]);
+    if (me) await Promise.all([reloadCart(), loadFavorites().catch(() => undefined)]);
     else setCartCount(0);
-  }, [reloadCart, reloadFavorites]);
+  }, [reloadCart, loadFavorites]);
 
   useEffect(() => {
     // Holat faqat API javobidan keyin yoziladi (load ichidagi await); lint buni ko'rmaydi.
@@ -67,7 +69,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     favorites,
     // Yurakcha darhol yonadi (kutish sezilmasin); server rad etsa — asl holatiga qaytadi.
     toggleFavorite: async (productId) => {
-      if (!user) return false;
+      // `user` emas, token: sahifa endi ochilganda sessiya hali yuklanmagan boʻladi va kirgan xaridor
+      // kirish sahifasiga yuborilardi.
+      if (!getTokens("user")) return false;
       const adding = !favorites.has(productId);
       const flip = (on: boolean) =>
         setFavorites((current) => {
@@ -79,18 +83,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       flip(adding);
       try {
         await api(`/wishlist/product/${productId}`, { method: adding ? "POST" : "DELETE" });
+        // Shu orada sahifa ochilishida soʻralgan (eski) roʻyxat kelib, belgini oʻchirib qoʻygan boʻlishi mumkin.
+        flip(adding);
       } catch {
         flip(!adding);
+        // Sessiya eskirgan boʻlsa token oʻchgan — xaridor endi mehmon.
+        return Boolean(getTokens("user"));
       }
       return true;
     },
+    loadFavorites,
     setUser,
     reloadCart,
     signIn: (tokens, nextUser) => {
       setTokens("user", tokens);
       setUser(nextUser);
       reloadCart();
-      reloadFavorites();
+      loadFavorites().catch(() => undefined);
     },
     signOut: async () => {
       await api("/auth/logout", { method: "POST" }).catch(() => undefined);

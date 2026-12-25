@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/components/admin/admin-session";
+import { useConfirm } from "@/components/confirm-dialog";
 import { Button, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
 import { errorText } from "@/lib/client-api";
 
@@ -13,6 +14,7 @@ export default function AdminRegionsPage() {
   const [regionName, setRegionName] = useState("");
   const [districtNames, setDistrictNames] = useState<Record<number, string>>({});
   const [error, setError] = useState("");
+  const confirm = useConfirm();
 
   const load = useCallback(() => adminApi<Region[]>("/region").then(setItems).catch((e) => setError(errorText(e))), []);
   useEffect(() => {
@@ -38,8 +40,8 @@ export default function AdminRegionsPage() {
     run(() => adminApi("/district", { body: { name: (districtNames[region.id] ?? "").trim(), region_id: region.id } }), () => setDistrictNames((d) => ({ ...d, [region.id]: "" })));
   };
   // Xaridor manzilida ishlatilgan hududni server oʻchirmaydi (400) — xato matni shu yerda chiqadi.
-  const remove = (path: string, name: string) => {
-    if (confirm(`"${name}" oʻchirilsinmi?`)) run(() => adminApi(path, { method: "DELETE" }));
+  const remove = async (path: string, name: string) => {
+    if (await confirm({ title: `"${name}" oʻchirilsinmi?`, action: "Oʻchirish" })) run(() => adminApi(path, { method: "DELETE" }));
   };
 
   return (

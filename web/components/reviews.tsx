@@ -4,10 +4,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/client-api";
 import { formatDate } from "@/lib/format";
-import type { Review, ReviewStats } from "@/lib/types";
+import type { Page, Review, ReviewStats } from "@/lib/types";
+import { useConfirm } from "./confirm-dialog";
 import { Stars } from "./product-card";
 import { useSession } from "./session";
 import { Button, ErrorNote, Field, inputStyles } from "./ui";
+
+// Birinchi sahifa serverda shu son bilan soʻraladi (serverApi.reviews).
+const PAGE_SIZE = 20;
 
 type Mine = { id: number; rating: number; comment: string | null };
 
@@ -49,6 +53,8 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
   // Xaridorning shu mahsulotga yozgan sharhi (id). Server bitta mahsulotga bitta sharh qabul qiladi —
   // sharhi bor xaridorga "Sharh yozish" koʻrsatilsa, ikkinchi urinish faqat xato bilan tugardi.
   const [mine, setMine] = useState<Mine | null>(null);
+  const [older, setOlder] = useState<{ page: number; items: Review[] }>({ page: 1, items: [] });
+  const confirm = useConfirm();
 
   useEffect(() => {
     if (!user) return;
@@ -72,12 +78,13 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
     setOpen(true);
   };
   const remove = async () => {
-    if (!own || !confirm("Sharhingiz oʻchirilsinmi?")) return;
+    if (!own || !(await confirm({ title: "Sharhingiz oʻchirilsinmi?", action: "Oʻchirish" }))) return;
     setBusy(true);
     setError("");
     try {
       await api(`/reviews/${own.id}`, { method: "DELETE" });
       setMine(null);
+      setOlder({ page: 1, items: [] });
       setOpen(false);
       setComment("");
       router.refresh();
@@ -98,6 +105,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
           ? await api<Mine>(`/reviews/${own.id}`, { method: "PATCH", body: { rating, comment: comment.trim() } })
           : await api<Mine>("/reviews", { body: { product_id: productId, rating, comment: comment.trim() || undefined } }),
       );
+      setOlder({ page: 1, items: [] });
       setOpen(false);
       router.refresh();
     } catch (e) {
@@ -106,6 +114,21 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
       setBusy(false);
     }
   };
+
+  const showOlder = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const next = await api<Page<Review>>(`/reviews/product/${productId}?limit=${PAGE_SIZE}&page=${older.page + 1}`);
+      setOlder({ page: next.page, items: [...older.items, ...next.items] });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Shu orada yangi sharh qoʻshilsa, sahifalar suriladi va bitta sharh ikki marta kelishi mumkin.
+  const shown = [...new Map([...initial, ...older.items].map((review) => [review.id, review])).values()];
 
   return (
     <section className="space-y-5 border-t border-line pt-8" aria-labelledby="reviews-title">
@@ -146,9 +169,9 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
             </form>
           )}
 
-          {initial.length ? (
+          {shown.length ? (
             <ul className="divide-y divide-line">
-              {initial.map((review) => (
+              {shown.map((review) => (
                 <li key={review.id} className="space-y-2 py-5 first:pt-0">
                   <span role="img" aria-label={`${review.rating} yulduz`} className="block"><Stars value={review.rating} size="h-4 w-4" /></span>
                   {review.title && <p className="font-semibold">{review.title}</p>}
@@ -165,6 +188,7 @@ export function Reviews({ productId, initial, stats }: { productId: number; init
           ) : (
             <p className="text-ink-soft">Hali sharh yoʻq. Mahsulotni olgan xaridorlar sharh qoldira oladi.</p>
           )}
+          {older.page * PAGE_SIZE < stats.count && <Button variant="secondary" onClick={showOlder} disabled={busy}>Yana koʻrsatish</Button>}
         </div>
       </div>
     </section>

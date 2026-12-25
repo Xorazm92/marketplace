@@ -53,4 +53,12 @@ async function storeSession(page: Page, key: string, tokens: Tokens) {
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })]);
 }
 
+// Tasdiqlash oynasi (components/confirm-dialog.tsx): savol matni tekshiriladi, javob beriladi, yopilgani kutiladi.
+export async function answerConfirm(page: Page, action: string, question?: string) {
+  const dialog = page.getByRole("alertdialog");
+  if (question) await expect(dialog).toContainText(question);
+  await dialog.getByRole("button", { name: action, exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}
+
 export const bearer = (tokens: Tokens) => ({ Authorization: `Bearer ${tokens.access_token}` });

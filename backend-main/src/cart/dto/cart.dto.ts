@@ -2,7 +2,7 @@ import { IsInt, IsPositive, Max, Min } from 'class-validator';
 
 // Buyurtmadagi chegara bilan bir xil (OrderItemInput). Chegarasiz son int32 dan oshib,
 // bazada 500 xato berardi.
-const MAX_QUANTITY = 999;
+export const MAX_QUANTITY = 999;
 
 export class AddToCartDto {
   @IsInt()

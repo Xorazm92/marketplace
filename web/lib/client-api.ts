@@ -97,6 +97,9 @@ export async function api<T = unknown>(path: string, options: Options = {}, retr
   return (res.status === 204 ? null : res.json()) as Promise<T>;
 }
 
+// Manzildagi raqam: notoʻgʻrisi serverga yuborilmaydi — sahifa "topilmadi" deydi, ingliz tilidagi 400 yoki 500 emas.
+export const isId = (value: string) => /^[1-9]\d{0,8}$/.test(value);
+
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : "Kutilmagan xato";
 }

@@ -31,10 +31,18 @@ export default function AdminDashboard() {
     <div className="space-y-6">
       <h1 className="text-3xl sm:text-4xl">Umumiy holat</h1>
       <div className="grid gap-3 sm:grid-cols-3">
-        <Link href="/admin/orders?status=PENDING" className="rounded-2xl bg-accent-soft p-5">
+        <div className="rounded-2xl bg-accent-soft p-5">
           <p className="font-display text-5xl">{waiting}</p>
           <p className="font-semibold">buyurtma ishlov kutmoqda</p>
-        </Link>
+          {/* Son ikki holatdan iborat: bitta havola boʻlsa, roʻyxatda undan kam buyurtma chiqardi. */}
+          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {["PENDING", "CONFIRMED"].map((status) => (
+              <Link key={status} href={`/admin/orders?status=${status}`} className="font-semibold underline underline-offset-4">
+                {ORDER_STATUS_LABEL[status]}: {data.orders_by_status[status] ?? 0}
+              </Link>
+            ))}
+          </p>
+        </div>
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-2xl font-bold">{formatSum(data.revenue_today)}</p>
           <p className="text-ink-soft">bugun tushgan ({data.paid_orders_today} ta)</p>

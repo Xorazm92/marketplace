@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { pageWindow } from "../components/pagination";
-import { API, bearer, signInAdmin, signInUser } from "./helpers";
+import { answerConfirm, API, bearer, signInAdmin, signInUser } from "./helpers";
 
 test("sahifalash: koʻp sahifada tugmalar qisqaradi, joriy sahifa atrofi qoladi", () => {
   expect(pageWindow(1, 1)).toEqual([1]);
@@ -56,7 +56,6 @@ test("kirish: kod kelmasa bir daqiqadan keyin qayta yuboriladi", async ({ page }
 
 test("admin: brend, boʻlim va hudud boshqariladi", async ({ page, request }) => {
   await signInAdmin(page, request);
-  page.on("dialog", (dialog) => dialog.accept());
 
   await page.goto("/admin/brands");
   await page.getByLabel("Brend nomi").fill("Bella");
@@ -69,6 +68,7 @@ test("admin: brend, boʻlim va hudud boshqariladi", async ({ page, request }) =>
   await expect(page.getByLabel("Brend").locator("option", { hasText: "Bella Kids" })).toHaveCount(1);
   await page.goto("/admin/brands");
   await page.getByRole("row", { name: /Bella Kids/ }).getByRole("button", { name: "Oʻchirish" }).click();
+  await answerConfirm(page, "Oʻchirish", "Bella Kids");
   await expect(page.getByText("Hali brend yoʻq")).toBeVisible();
 
   await page.goto("/admin/categories");
@@ -76,6 +76,7 @@ test("admin: brend, boʻlim va hudud boshqariladi", async ({ page, request }) =>
   await page.getByRole("button", { name: "Qoʻshish" }).click();
   const row = page.getByRole("row", { name: /Beshiklar/ });
   await row.getByRole("button", { name: "Yashirish" }).click();
+  await answerConfirm(page, "Yashirish");
   await expect(row).toContainText("Yashirilgan");
   await row.getByRole("button", { name: "Tahrirlash" }).click();
   await page.getByLabel("Nomi").fill("Beshiklar va karavotlar");
@@ -87,6 +88,7 @@ test("admin: brend, boʻlim va hudud boshqariladi", async ({ page, request }) =>
   expect(open.find((c: { slug: string }) => c.slug === "beshiklar")?.name).toBe("Beshiklar va karavotlar");
   // Boshqa testlar boshlangʻich boʻlimlar bilan ishlaydi.
   await row.getByRole("button", { name: "Yashirish" }).click();
+  await answerConfirm(page, "Yashirish");
   await expect(row).toContainText("Yashirilgan");
 
   await page.goto("/admin/regions");
@@ -94,6 +96,7 @@ test("admin: brend, boʻlim va hudud boshqariladi", async ({ page, request }) =>
   await input.fill("Zomin");
   await input.press("Enter");
   await page.getByRole("button", { name: "Zomin tumanini oʻchirish" }).click();
+  await answerConfirm(page, "Oʻchirish", "Zomin");
   await expect(page.getByRole("button", { name: "Zomin tumanini oʻchirish" })).toHaveCount(0);
 
   await page.goto("/admin/products");
@@ -146,9 +149,9 @@ test("xaridor: manzilni tahrirlaydi va asosiy qiladi; oʻz sharhini oʻzgartirad
   const stats = async () => (await request.get(`${API}/reviews/product/${product.id}/stats`)).json();
   expect(await stats()).toEqual(expect.objectContaining({ count: 1, average: 2 }));
 
-  page.on("dialog", (dialog) => dialog.accept());
   await page.goto("/admin/reviews");
   await page.getByRole("row", { name: /Tez qurib qoldi/ }).getByRole("button", { name: "Oʻchirish" }).click();
+  await answerConfirm(page, "Oʻchirish");
   await expect(page.getByText("Tez qurib qoldi")).toHaveCount(0);
   expect((await stats()).count).toBe(0);
 });
