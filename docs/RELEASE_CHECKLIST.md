@@ -8,6 +8,9 @@ Tafsilotlar: `docs/DEPLOYMENT.md`; nosozliklar: `docs/RUNBOOK.md`.
 
 ## 0. Birinchi relizdan oldin (bir marta)
 
+Docker, sertifikat, `.env.prod`, admin va cron'larni `sudo bash scripts/setup-server.sh` o'zi bajaradi
+(`DEPLOYMENT.md` §0).
+
 - [ ] **[S]** VPS: Docker + `docker compose` plagini (`docker compose version` ishlaydi), 2 GB RAM, 20 GB disk.
 - [ ] **[S]** DNS A-yozuvi, Let's Encrypt sertifikati, certbot yangilanish cron'i (`DEPLOYMENT.md` §1).
 - [ ] `.env.prod` to'ldirilgan (`chmod 600`), repoda yo'q. Har secret — `openssl rand -hex 32`:
@@ -65,6 +68,8 @@ Birinchi deploy'da qo'shimcha (`DEPLOYMENT.md` §2): `seed:prod` **[T]**, `creat
 `deploy.sh` yiqilsa: ekrandagi oxirgi qadamni yozib oling, `$C logs --tail=100 backend`, so'ng 5-bo'lim.
 
 ## 4. Deploy'dan keyingi tutun sinovi (5 daqiqa)
+
+Avtomatik: `bash scripts/smoke.sh https://<domen>` — quyidagi `curl`lar va yana bir nechtasi. `$C` qatorlari qo'lda.
 
 ```bash
 D=https://<domen>
