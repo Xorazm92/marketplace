@@ -9,7 +9,7 @@ import { Icon } from "@/components/icons";
 import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
-import { Button, ButtonLink, cardStyles, Empty, ErrorNote, QuantityStepper, Spinner } from "@/components/ui";
+import { Button, ButtonLink, cardStyles, Empty, ErrorNote, QuantityStepper, Spinner, tapPadding } from "@/components/ui";
 
 // Bepul yetkazishgacha qancha qolgani. Faqat koʻrsatkich — summani buyurtmada server hisoblaydi.
 function FreeShipping({ total, from }: { total: number; from: number }) {
@@ -98,7 +98,7 @@ function Cart() {
             <ProductImage src={item.product.product_image[0]?.url} alt="" className="h-24 w-24 shrink-0 rounded-xl sm:h-32 sm:w-32" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
-                <Link href={`/p/${item.product.slug}`} className="min-w-0 flex-1 basis-40 leading-snug hover:underline">{item.product.title}</Link>
+                <Link href={`/p/${item.product.slug}`} className={`${tapPadding} min-w-0 flex-1 basis-40 leading-snug hover:underline`}>{item.product.title}</Link>
                 <span className="text-lg font-bold">{formatSum(Number(item.product.price) * item.quantity)}</span>
               </div>
               {item.quantity > 1 && <p className="text-sm text-ink-soft">{formatSum(Number(item.product.price))} × {item.quantity}</p>}
@@ -126,7 +126,7 @@ function Cart() {
         {blocked || saving
           ? <Button className="w-full" disabled>Rasmiylashtirish</Button>
           : <ButtonLink href="/checkout" className="w-full">Rasmiylashtirish</ButtonLink>}
-        <Link href="/catalog" className="block text-center text-sm font-semibold underline-offset-4 hover:underline">Xaridni davom ettirish</Link>
+        <Link href="/catalog" className={`${tapPadding} block text-center text-sm font-semibold underline-offset-4 hover:underline`}>Xaridni davom ettirish</Link>
       </aside>
     </div>
   );

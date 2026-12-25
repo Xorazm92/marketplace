@@ -9,7 +9,7 @@ import { AddressForm, AddressLine } from "@/components/address-form";
 import { ProductImage } from "@/components/product-card";
 import { RequireUser } from "@/components/require-user";
 import { useSession } from "@/components/session";
-import { Button, ButtonLink, cardStyles, Empty, ErrorNote, Field, inputStyles, Spinner } from "@/components/ui";
+import { Button, ButtonLink, cardStyles, Empty, ErrorNote, Field, inputStyles, Spinner, tapArea } from "@/components/ui";
 
 const METHOD_HINT: Record<string, string> = {
   PAYME: "Buyurtmadan keyin toʻlov sahifasi ochiladi",
@@ -133,7 +133,7 @@ function Checkout() {
               onCancel={addresses.length ? () => setAdding(false) : undefined}
             />
           ) : (
-            <button className="font-semibold text-ink underline underline-offset-4 hover:text-accent" onClick={() => setAdding(true)}>Yangi manzil qoʻshish</button>
+            <button className={`${tapArea} font-semibold text-ink underline underline-offset-4 hover:text-accent`} onClick={() => setAdding(true)}>Yangi manzil qoʻshish</button>
           )}
         </section>
 
