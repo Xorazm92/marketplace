@@ -23,7 +23,8 @@ Docker, sertifikat, `.env.prod`, admin va cron'larni `sudo bash scripts/setup-se
 - [ ] OTP byudjeti kutilgan oqimga mos: `OTP_GLOBAL_PER_HOUR`, `OTP_GLOBAL_PER_DAY`, `OTP_IP_PHONES_PER_HOUR`.
 - [ ] Tashqi monitoring `https://<domen>/health` ga ulangan.
 - [ ] Katalog toʻldirilgan: har mahsulotda haqiqiy foto (admin → Mahsulotlar → "Rasm yuklash", JPG/PNG/WEBP, 5 MB gacha),
-      narx, zaxira, yosh oraligʻi. Prod bazaga demo mahsulot tushmaydi (`seed:prod`).
+      narx, zaxira, yosh oraligʻi. Prod bazaga demo mahsulot tushmaydi (`seed:prod`). Mahsulotlar kompyuterda
+      kiritilgan boʻlsa — `DEPLOYMENT.md` §5, "Lokal do'konni serverga ko'chirish".
 - [ ] Havola ulashib tekshirilgan (Telegram): INBOLA rasmi va nomi chiqadi (`SITE_URL` = haqiqiy domen).
 - [ ] Zaxira cron'i va serverdan tashqariga nusxa (`DEPLOYMENT.md` §5).
 - [ ] Eski remote shoxlarda ochiq qolgan DB/Redis parollari va JWT kalitlari yangisiga almashtirilgan.

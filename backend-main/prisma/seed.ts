@@ -50,14 +50,14 @@ const DEMO_PRODUCTS = [
 ];
 
 async function main() {
-  for (const [regionName, districts] of Object.entries(REGIONS)) {
-    const region =
-      (await prisma.region.findFirst({ where: { name: regionName } })) ??
-      (await prisma.region.create({ data: { name: regionName } }));
-    for (const districtName of districts) {
-      const exists = await prisma.district.findFirst({ where: { name: districtName, region_id: region.id } });
-      if (!exists) await prisma.district.create({ data: { name: districtName, region_id: region.id } });
-    }
+  // Faqat bo'sh bazaga: setup-server.sh qayta yurgizilganda admin o'chirgan yoki nomini o'zgartirgan hudud
+  // qaytib kelardi. Bitta tranzaksiya — yarmida uzilsa, ro'yxat chala qolib ketmasin.
+  if ((await prisma.region.count()) === 0) {
+    await prisma.$transaction(
+      Object.entries(REGIONS).map(([name, districts]) =>
+        prisma.region.create({ data: { name, district: { create: districts.map((district) => ({ name: district })) } } }),
+      ),
+    );
   }
 
   for (const [index, category] of CATEGORIES.entries()) {

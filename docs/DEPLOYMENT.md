@@ -34,6 +34,16 @@ tasodifiy), Let's Encrypt, deploy, hududlar va bo'limlar, birinchi admin, kunlik
 cron'i, tutun sinovi. Yarmida uzilsa — qayta ishga tushiring. U tugagach 1- va 2-bo'limlar kerak emas:
 ular shu qadamlarning qo'lda bajariladigan ko'rinishi.
 
+**Javob xato kiritilgan bo'lsa.** Javoblar `.env.prod` da turadi, skript uni qayta so'ramaydi. Faylni
+tahrirlang (`nano .env.prod`), so'ng:
+
+- domen o'zgarsa — sertifikat olish uchun 80-port bo'shashi kerak: avval
+  `docker compose -f docker-compose.prod.yml --env-file .env.prod stop nginx`, so'ng
+  `sudo bash scripts/setup-server.sh` (yangi sertifikat oladi va nginx'ni qayta yoqadi);
+- qolgan hammasi (Eskiz, Payme, Click, yetkazish narxi, telefon) — `bash scripts/deploy.sh`;
+- `POSTGRES_PASSWORD` ni o'zgartirmang: baza birinchi ishga tushgandagi parol bilan yaratilgan;
+- admin paroli bu faylda emas — `docs/RUNBOOK.md` §7.
+
 CI (`server-setup`) buni har o'zgarishda toza Ubuntu'da boshidan oxirigacha o'tkazadi, tiklash bilan
 birga. Faqat haqiqiy domen, Let's Encrypt, SMS va to'lov kalitlari u yerda sinalmaydi.
 
@@ -102,8 +112,8 @@ cd /opt/inbola && git pull && bash scripts/deploy.sh
 bash scripts/smoke.sh https://<domen>     # sahifalar, API, sarlavhalar, yopiq manzillar
 ```
 
-`deploy.sh` har safar avval zaxira oladi. Migratsiya faqat oldinga yuradi
-(`prisma migrate deploy`). `migrate dev`/`reset` prodda ishlatilmaydi.
+`deploy.sh` har safar avval zaxira oladi; baza to'xtab qolgan bo'lsa, uni zaxira uchun ko'taradi, ko'tarilmasa
+deploy to'xtaydi. Migratsiya faqat oldinga yuradi (`prisma migrate deploy`). `migrate dev`/`reset` prodda ishlatilmaydi.
 
 ## 5. Zaxira va tiklash
 
@@ -116,8 +126,40 @@ bash scripts/backup.sh     # backups/<vaqt>/db.dump + uploads.tar.gz, 14 kundan 
 - `pg_dump` yolg'iz o'zi yetarli emas: rasmlar `uploads` volume'da.
 - Zaxirani serverdan tashqariga ham ko'chiring (masalan `rclone` bilan) — disk ishdan
   chiqsa, faqat mahalliy zaxira ham yo'qoladi.
+- Zaxirada xaridorlarning telefoni va manzili bor: `backups/` ni faqat egasi o'qiy oladi. Tashqi nusxa ham
+  ochiq papkada turmasin.
 - **Tiklash sinovi** (QUALITY_BAR B1): staging'da `bash scripts/restore.sh backups/<vaqt>`,
-  keyin buyurtma va rasmlar ochilishini tekshiring. Bu sinov hali o'tkazilmagan.
+  keyin buyurtma va rasmlar ochilishini tekshiring. Skriptning o'zini CI (`server-setup`) har o'zgarishda
+  toza Ubuntu'da sinaydi; staging'da haqiqiy ma'lumot bilan hali o'tkazilmagan.
+
+### Lokal do'konni serverga ko'chirish
+
+Mahsulotlar kompyuterda kiritilgan bo'lsa (`scripts/import-catalog.mjs` faqat lokal bazaga yozadi), ular serverga
+zaxira ko'rinishida o'tadi. **Serverdagi baza to'liq almashadi — faqat do'kon ochilishidan oldin**, buyurtma
+yo'qligida. Lokal admin, xaridor va buyurtmalar ko'chmaydi.
+
+1. Demo mahsulotlarni (`demo-1` … `demo-6`) lokal admin panelda yashiring, aks holda ular ham ko'chadi.
+2. Serverda `setup-server.sh` tugagan bo'lsin. Lokal kod serverdagi bilan bir xil commit'da tursin.
+3. Kompyuterda, loyiha ildizidan (Windows PowerShell; port va foydalanuvchi — `backend-main/.env` dagi):
+
+   ```powershell
+   mkdir ..\kochirish
+   & "C:\Program Files\PostgreSQL\16\bin\pg_dump.exe" -h 127.0.0.1 -p 5544 -U <foydalanuvchi> -d inbola_marketplace -Fc --no-owner --no-acl --exclude-table-data=admin --exclude-table-data=user --exclude-table-data=address --exclude-table-data=otp_verification --exclude-table-data=review --exclude-table-data='cart*' --exclude-table-data='wishlist*' --exclude-table-data='order*' -f ..\kochirish\db.dump
+   tar -czf ..\kochirish\uploads.tar.gz -C backend-main/public uploads
+   scp -r ..\kochirish <foydalanuvchi>@<server>:/opt/inbola/backups/
+   ```
+
+4. Serverda:
+
+   ```bash
+   bash scripts/restore.sh backups/kochirish
+   sudo bash scripts/setup-server.sh     # admin jadvali bo'sh keldi: telefon va parolni qayta so'raydi
+   ```
+
+5. Saytda bir nechta mahsulot va rasmni oching, admin panelda sonini solishtiring.
+
+3-qadamdagi nusxa lokal test bazasiga tiklab solishtirilgan (2026-12-30: hamma jadval aynan bir xil);
+serverda bu yo'l hali yurilmagan.
 
 ## 6. Rollback
 

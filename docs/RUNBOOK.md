@@ -51,7 +51,7 @@ Belgilar: **[T]** — bu xatti-harakat 2026-11-27 da lokal stekda yoki testda ku
 
 1. `$C ps` — `postgres` holati; `$C logs --tail=50 postgres`.
 2. `df -h /` va `docker system df` — disk.
-3. Baza to'xtagan bo'lsa: `$C up -d postgres`. Backend'ni qayta ishga tushirish **shart emas** —
+3. Baza to'xtagan bo'lsa: `$C up -d postgres` (`deploy.sh` ham uni ko'taradi va avval zaxira oladi **[T]**). Backend'ni qayta ishga tushirish **shart emas** —
    u baza qaytgach 2–3 soniyada o'zi tiklanadi **[T]**. `/health/live` bu vaqtda 200 qaytaradi
    (jarayon tirik) — konteynerni o'ldirmang.
 4. Disk to'lgan bo'lsa (bo'shatish tartibi, xavfsizdan boshlab):
@@ -117,7 +117,7 @@ zaxiradan keyingi buyurtma va to'lovlar yo'qoladi.
 
 ## 7. Admin kira olmayapti / shubhali kirishlar
 
-- Parol unutilgan: boshqa `SUPER_ADMIN` yangi admin yaratadi (`/admin/admins`). Yagona super admin
+- Parol unutilgan yoki o'rnatishda xato terilgan: boshqa `SUPER_ADMIN` yangi admin yaratadi (`/admin/admins`). Yagona super admin
   bo'lsa: `$C run --rm -e ADMIN_PHONE=+998... -e ADMIN_PASSWORD='<12+ belgi>' backend node create-admin.js`
   (yangi raqam bilan) **[T]**.
 - `L | grep '"event":"admin_login"' | grep '"ok":false'` ko'p bo'lsa — parol tanlash. Kirish IP

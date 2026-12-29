@@ -14,10 +14,21 @@ COMPOSE="docker compose -f docker-compose.prod.yml${COMPOSE_OVERRIDE:+ -f $COMPO
 [ -f "$ENV_FILE" ] || { echo "XATO: $ENV_FILE yo'q (namuna: .env.prod.example)" >&2; exit 1; }
 
 echo "== 1/5 Zaxira"
+# "Postgres ishlamayapti" hali birinchi deploy degani emas: baza to'xtab qolgan yoki `down` qilingan bo'lsa,
+# migratsiya zaxirasiz ketardi. Birinchi deploy belgisi — baza volume'i yo'qligi.
+project="$($COMPOSE config | awk '/^name:/ { print $2 }')"
+volumes="$(docker volume ls -q)"
 if $COMPOSE ps --status running postgres | grep -q postgres; then
   bash scripts/backup.sh
+elif grep -qx "${project}_pgdata" <<<"$volumes"; then
+  echo "postgres to'xtagan, bazasi bor — zaxira uchun ishga tushiriladi"
+  $COMPOSE up -d --wait postgres || {
+    echo "XATO: baza ko'tarilmadi, zaxirasiz deploy qilinmaydi. Log: $COMPOSE logs --tail=50 postgres" >&2
+    exit 1
+  }
+  bash scripts/backup.sh
 else
-  echo "postgres ishlamayapti — birinchi deploy, zaxira o'tkazib yuborildi"
+  echo "baza hali yo'q — birinchi deploy, zaxira kerak emas"
 fi
 
 echo "== 2/5 Build ($(git rev-parse --short HEAD))"

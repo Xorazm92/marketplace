@@ -9,7 +9,9 @@
 # Savollarga javob beriladi, qolganini skript qiladi. Yarmida uzilsa, qayta ishga tushirish xavfsiz:
 # mavjud .env.prod, sertifikat va admin qayta yaratilmaydi. Keyingi yangilanishlar — scripts/deploy.sh.
 #
-# Savolsiz ishlatish uchun javoblar muhitdan ham olinadi (sudo env DOMAIN=... ESKIZ_EMAIL=... bash ...).
+# Savolsiz ishlatish uchun javoblar muhitdan ham olinadi: avval `export`, so'ng nomlari
+#   sudo --preserve-env=DOMAIN,ESKIZ_EMAIL,ESKIZ_PASSWORD,... bash scripts/setup-server.sh
+# Parol va kalitlarni `sudo env PAROL=...` ko'rinishida bermang: buyruq satri sudo jurnalida va ps'da qoladi.
 # SELF_SIGNED=1 — Let's Encrypt o'rniga o'z sertifikati: faqat sinov (CI) uchun.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -40,9 +42,22 @@ ask_secret() {
 }
 ask_admin() {
   ask ADMIN_PHONE "Admin telefoni (+998XXXXXXXXX)"
-  ask_secret ADMIN_PASSWORD "Admin paroli, kamida 12 belgi"
   [[ "$ADMIN_PHONE" =~ ^\+998[0-9]{9}$ ]] || die "admin telefoni +998XXXXXXXXX ko'rinishida bo'lsin"
-  [ "${#ADMIN_PASSWORD}" -ge 12 ] || die "admin paroli kamida 12 belgi bo'lsin"
+  if [ -n "${ADMIN_PASSWORD+x}" ]; then
+    [ "${#ADMIN_PASSWORD}" -ge 12 ] || die "admin paroli kamida 12 belgi bo'lsin"
+    return 0
+  fi
+  # Parol ekranda ko'rinmaydi: xato terilsa, hisob egasi bilmagan parol bilan ochilardi. To'xtatilmaydi,
+  # qayta so'raladi — oldingi javoblar yo'qolmasin.
+  local first
+  while true; do
+    unset first ADMIN_PASSWORD
+    ask_secret first "Admin paroli, kamida 12 belgi"
+    if [ "${#first}" -lt 12 ]; then echo "Parol qisqa: ${#first} belgi. Qayta kiriting."; continue; fi
+    ask_secret ADMIN_PASSWORD "Shu parolni yana bir marta"
+    [ "$first" != "$ADMIN_PASSWORD" ] || return 0
+    echo "Ikki parol bir xil emas. Qayta kiriting."
+  done
 }
 
 echo "== 1/7 Sozlamalar"
@@ -183,7 +198,7 @@ else
 fi
 
 echo "== 7/7 Kunlik zaxira va sertifikat yangilanishi"
-as_owner mkdir -p backups
+as_owner install -d -m 700 backups
 cat > /etc/cron.d/inbola <<CRON
 # scripts/setup-server.sh yozadi
 SHELL=/bin/bash

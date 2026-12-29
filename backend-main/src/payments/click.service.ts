@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseId } from '../common/id-range.pipe';
 import { safeEqual } from '../common/security/safe-equal';
 import { markOrderPaid } from './order-payment-state';
 
@@ -83,7 +84,9 @@ export class ClickService {
       if (String(req.service_id) !== String(this.config.get('CLICK_SERVICE_ID'))) return reply(E.BAD_REQUEST);
       if (Number(req.action) !== 0) return reply(E.ACTION);
 
-      const order = await this.prisma.order.findUnique({ where: { id: Number(req.merchant_trans_id) || 0 } });
+      const orderId = parseId(req.merchant_trans_id);
+      if (orderId === null) return reply(E.ORDER_NOT_FOUND);
+      const order = await this.prisma.order.findUnique({ where: { id: orderId } });
       if (!order || order.payment_method !== 'CLICK') return reply(E.ORDER_NOT_FOUND);
       if (order.payment_status === 'PAID') return reply(E.ALREADY_PAID);
       if (order.status === 'CANCELLED') return reply(E.CANCELLED);
@@ -117,8 +120,10 @@ export class ClickService {
       if (String(req.service_id) !== String(this.config.get('CLICK_SERVICE_ID'))) return reply(E.BAD_REQUEST);
       if (Number(req.action) !== 1) return reply(E.ACTION);
 
+      const prepareId = parseId(req.merchant_prepare_id);
+      if (prepareId === null) return reply(E.TX_NOT_FOUND);
       const row = await this.prisma.orderPayment.findFirst({
-        where: { id: Number(req.merchant_prepare_id) || 0, payment_method: 'CLICK', transaction_id: String(req.click_trans_id) },
+        where: { id: prepareId, payment_method: 'CLICK', transaction_id: String(req.click_trans_id) },
         include: { order: true },
       });
       if (!row || String(row.order_id) !== String(req.merchant_trans_id)) return reply(E.TX_NOT_FOUND);

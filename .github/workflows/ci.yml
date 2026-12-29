@@ -141,8 +141,10 @@ jobs:
       - run: echo "127.0.0.1 $DOMAIN" | sudo tee -a /etc/hosts
       - name: Birinchi o'rnatish
         # Javoblar odam tergandek stdin'dan, savollar tartibida; bo'sh qator — standart qiymat.
+        # Admin paroli avval xato teriladi: hisob o'sha xato parol bilan ochilmay, parol qayta so'ralishi kerak.
         run: |
-          printf '%s\n' "$DOMAIN" "$SUPPORT_PHONE" "$ESKIZ_EMAIL" "$ESKIZ_PASSWORD" "" 20000 "" "" "" "$ADMIN_PHONE" "$ADMIN_PASSWORD" |
+          printf '%s\n' "$DOMAIN" "$SUPPORT_PHONE" "$ESKIZ_EMAIL" "$ESKIZ_PASSWORD" "" 20000 "" "" "" "$ADMIN_PHONE" \
+            xato-terilgan-parol "$ADMIN_PASSWORD" "$ADMIN_PASSWORD" "$ADMIN_PASSWORD" |
             sudo env SELF_SIGNED=1 bash scripts/setup-server.sh
       - name: Sozlamalar buzilmagan va himoyalangan
         run: |
@@ -153,10 +155,29 @@ jobs:
             -d "{\"phone_number\":\"$ADMIN_PHONE\",\"password\":\"$ADMIN_PASSWORD\"}"
       - name: Qayta ishga tushirish hech narsani buzmaydi
         run: |
+          sql() { docker exec inbola-postgres-1 psql -U inbola -d inbola_marketplace -Atc "$1"; }
+          # Egasi admin panelda o'chirgan va nomini o'zgartirgan hududlar qayta paydo bo'lmasin.
+          sql "delete from region where name = 'Sirdaryo viloyati'"
+          sql "update region set name = 'Xorazm' where name = 'Xorazm viloyati'"
+          regions=$(sql 'select id, name from region order by id')
           before=$(sha256sum .env.prod)
           sudo env SELF_SIGNED=1 bash scripts/setup-server.sh | tee second.log
           [ "$before" = "$(sha256sum .env.prod)" ]
           grep -q "admin bor (1)" second.log
+          [ "$regions" = "$(sql 'select id, name from region order by id')" ]
+      - name: Zaxirani serverning boshqa foydalanuvchilari o'qiy olmaydi
+        run: |
+          # Ichida xaridorlarning telefoni va manzili, adminlarning parol xeshi bor.
+          [ -n "$(find backups -name db.dump)" ]
+          [ "$(stat -c %a backups)" = 700 ]
+          [ -z "$(find backups -mindepth 1 -perm /077)" ]
+      - name: Baza to'xtab qolgan bo'lsa ham deploy avval zaxira oladi
+        run: |
+          before=$(ls -d backups/*/ | wc -l)
+          docker compose -f docker-compose.prod.yml --env-file .env.prod down
+          bash scripts/deploy.sh
+          # Keyingi qadam aynan shu nusxadan tiklaydi.
+          [ "$(ls -d backups/*/ | wc -l)" = "$((before + 1))" ]
       - name: Zaxiradan tiklash
         run: |
           backup=$(ls -d backups/*/ | tail -n 1)

@@ -13,7 +13,11 @@ export ENV_FILE
 COMPOSE="docker compose -f docker-compose.prod.yml${COMPOSE_OVERRIDE:+ -f $COMPOSE_OVERRIDE} --env-file $ENV_FILE"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 dir="backups/$(date +%Y%m%d-%H%M%S)"
+# Zaxirada xaridorlarning telefoni va manzili, adminlarning parol xeshi bor: faqat egasi o'qiy olsin.
+# chmod — papka ilgari hammaga ochiq yaratilgan serverlar uchun.
+umask 077
 mkdir -p "$dir"
+chmod 700 backups
 
 # shellcheck disable=SC1091
 set -a; . "$ENV_FILE"; set +a
