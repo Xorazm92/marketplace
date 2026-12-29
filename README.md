@@ -59,7 +59,7 @@ node ../scripts/import-catalog.mjs katalog.json rasmlar/ --commit   # lokal baza
 ```
 
 Katalog shakli skript boshida yozilgan. Qayta yurgizish xavfsiz: SKU'si va rasmi bor mahsulotga tegilmaydi.
-Katalog va rasmlar repoga qo'shilmaydi.
+Katalog va rasmlar repoga qo'shilmaydi. Lokal do'konni serverga ko'chirish — [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), 5-bo'lim.
 
 ## Testlar
 

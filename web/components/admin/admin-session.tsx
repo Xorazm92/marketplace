@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { api, getTokens, setTokens } from "@/lib/client-api";
+import { api, getTokens, KEY, setTokens } from "@/lib/client-api";
 
 export type Admin = { id: number; phone_number: string; first_name: string; last_name: string; role: "SUPER_ADMIN" | "ADMIN" | "MODERATOR" };
 
@@ -23,8 +23,18 @@ export function AdminSessionProvider({ children }: { children: React.ReactNode }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reload();
     const onChange = () => !getTokens("admin") && setAdmin(null);
+    // Boshqa oynada chiqilgan yoki kirilgan: components/session.tsx dagi bilan bir xil qoida.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== KEY.admin) return;
+      if (event.oldValue === null && getTokens("admin")) reload();
+      else onChange();
+    };
     window.addEventListener("inbola:admin-session", onChange);
-    return () => window.removeEventListener("inbola:admin-session", onChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("inbola:admin-session", onChange);
+      window.removeEventListener("storage", onStorage);
+    };
   }, [reload]);
 
   const signOut = async () => {

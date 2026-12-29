@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { OrderPayment } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OrderService } from '../order/order.service';
+import { parseId } from '../common/id-range.pipe';
 import { safeEqual } from '../common/security/safe-equal';
 import { markOrderPaid, PAYME_TIMEOUT_MS, tiyin } from './order-payment-state';
 
@@ -131,8 +132,8 @@ export class PaymeService {
   }
 
   private async payableOrder(params: any) {
-    const orderId = Number(params?.account?.order_id);
-    if (!Number.isInteger(orderId)) throw new PaymeError(E.ORDER, 'Buyurtma topilmadi', 'order_id');
+    const orderId = parseId(params?.account?.order_id);
+    if (orderId === null) throw new PaymeError(E.ORDER, 'Buyurtma topilmadi', 'order_id');
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order || order.payment_method !== 'PAYME' || order.status !== 'PENDING' || order.payment_status === 'PAID') {
       throw new PaymeError(E.ORDER, "Buyurtma to'lov uchun mavjud emas", 'order_id');
