@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { API, signInUser } from "./helpers";
+import { API, signInAdmin, signInUser } from "./helpers";
 
 // Access token 15 daqiqada eskiradi; refresh token esa hali yaroqli.
 const expireAccess = (page: Page) =>
@@ -55,4 +55,20 @@ test("sessiya: boshqa oyna yangilagan token kech yetib kelsa, eski token rad eti
   expect((await refused).status()).toBe(401);
   await expect(page.getByText("Hali buyurtma yoʻq")).toBeVisible();
   expect(await storedSession(page)).not.toBeNull();
+});
+
+test("sessiya: admin boshqa oynada chiqsa yoki kirsa, bu oyna ham buni biladi", async ({ page, context, request }) => {
+  const dashboard = page.getByRole("heading", { name: "Umumiy holat" });
+  await signInAdmin(page, request);
+  await page.goto("/admin");
+  await expect(dashboard).toBeVisible();
+
+  const second = await context.newPage();
+  await second.goto("/admin");
+  await second.getByRole("button", { name: "Chiqish" }).click();
+  await expect(second.getByRole("heading", { name: "Admin kirishi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Admin kirishi" })).toBeVisible();
+
+  await signInAdmin(second, request);
+  await expect(dashboard).toBeVisible();
 });

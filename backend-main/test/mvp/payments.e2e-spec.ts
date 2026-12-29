@@ -174,6 +174,13 @@ describe("to'lovlar (e2e)", () => {
       expect(await t.prisma.orderPayment.count()).toBe(0);
     });
 
+    it("bunday raqamli buyurtma bo'lishi mumkin emas (int4'dan katta, kasr, harf): -31050", async () => {
+      for (const order_id of ['2147483648', '99999999999999999999', '-1', '1.5', 'abc', '']) {
+        const res = await rpc('CheckPerformTransaction', { amount: 100, account: { order_id } });
+        expect([order_id, res.body.error.code]).toEqual([order_id, -31050]);
+      }
+    });
+
     it('checkout URL summani buyurtmadan oladi', async () => {
       const { order, user } = await placeOrder('PAYME');
       const res = await t.http().post(`/api/v1/payments/checkout/${order.id}`).set('Authorization', `Bearer ${user.access_token}`).expect(200);
@@ -288,6 +295,15 @@ describe("to'lovlar (e2e)", () => {
       const res = await t.http().post('/api/v1/payments/click/prepare').type('form').send({ ...forged, sign_string: clickSign({ ...forged, merchant_trans_id: '999' }, false) });
       expect(res.body.error).toBe(-1);
       expect(await t.prisma.orderPayment.count()).toBe(0);
+    });
+
+    it("bunday raqamli buyurtma (-5) va Prepare (-6) bo'lishi mumkin emas: int4'dan katta, kasr, harf", async () => {
+      for (const id of ['2147483648', '99999999999999999999', '1.5', 'abc']) {
+        const prep = await prepare({ ...base(1), merchant_trans_id: id }).expect(200);
+        expect([id, prep.body.error]).toEqual([id, -5]);
+        const done = await complete(base(1, { action: 1, merchant_prepare_id: id })).expect(200);
+        expect([id, done.body.error]).toEqual([id, -6]);
+      }
     });
 
     it('Click xato bilan yakunlasa tranzaksiya yopiladi, buyurtma ochiq qoladi', async () => {
