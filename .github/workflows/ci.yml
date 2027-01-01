@@ -139,6 +139,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: echo "127.0.0.1 $DOMAIN" | sudo tee -a /etc/hosts
+      - name: 80/443 bo'shmi
+        run: sudo ss -Htanp '( sport = :80 or sport = :443 )'
       - name: Birinchi o'rnatish
         # Javoblar odam tergandek stdin'dan, savollar tartibida; bo'sh qator — standart qiymat.
         # Admin paroli avval xato teriladi: hisob o'sha xato parol bilan ochilmay, parol qayta so'ralishi kerak.
@@ -198,7 +200,9 @@ jobs:
           INSECURE=1 bash scripts/smoke.sh "https://$DOMAIN"
       - name: Loglar
         if: failure()
-        run: docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=100
+        run: |
+          sudo ss -Htanp '( sport = :80 or sport = :443 )'
+          docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=100
 
   # Boshqa sayt ishlab turgan, NAT ortidagi server: 80/443 band, domen hali ulanmagan, tashqariga Cloudflare tunneli chiqaradi.
   server-setup-tunnel:
