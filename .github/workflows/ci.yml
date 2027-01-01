@@ -153,6 +153,14 @@ jobs:
           [ "$(. ./.env.prod; printf %s "$ESKIZ_PASSWORD")" = "$ESKIZ_PASSWORD" ]
           curl -fsSk -o /dev/null -H 'content-type: application/json' "https://$DOMAIN/api/v1/admin/auth/login" \
             -d "{\"phone_number\":\"$ADMIN_PHONE\",\"password\":\"$ADMIN_PASSWORD\"}"
+      - name: Fon so'rovlari (prefetch) xaridorning sahifa chegarasini yeb qo'ymaydi
+        run: |
+          code() { curl -ks -o /dev/null -w '%{http_code}\n' "$@"; }
+          export -f code
+          seq 150 | xargs -P 30 -I{} bash -c "code -H 'Next-Router-Prefetch: 1' https://$DOMAIN/catalog" > /dev/null
+          pages=$(seq 20 | xargs -P 20 -I{} bash -c "code https://$DOMAIN/login" | sort | uniq -c)
+          echo "$pages"
+          [ "$(awk '{ print $2 }' <<<"$pages")" = 200 ]
       - name: Qayta ishga tushirish hech narsani buzmaydi
         run: |
           sql() { docker exec inbola-postgres-1 psql -U inbola -d inbola_marketplace -Atc "$1"; }

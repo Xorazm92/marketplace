@@ -158,8 +158,9 @@ yo'qligida. Lokal admin, xaridor va buyurtmalar ko'chmaydi.
 
 5. Saytda bir nechta mahsulot va rasmni oching, admin panelda sonini solishtiring.
 
-3-qadamdagi nusxa lokal test bazasiga tiklab solishtirilgan (2026-12-30: hamma jadval aynan bir xil);
-serverda bu yo'l hali yurilmagan.
+2026-12-30 zaxirasi bilan butun yo'l lokal prod stekda (Docker, PG 16, nginx, o'zi imzolagan sertifikat) o'tkazilgan
+(2027-01-02): deploy → `restore.sh` (18 s) → admin → `smoke.sh` toza; 3676 mahsulot, 7333 rasm, jadvallar aynan bir xil.
+Haqiqiy serverda hali yurilmagan. Nusxa PG 16 `pg_dump` bilan olinsin: 17+ faylini serverdagi PG 16 o'qiy olmaydi.
 
 ## 6. Rollback
 
@@ -191,7 +192,8 @@ serverda bu yo'l hali yurilmagan.
 ## 8. Cheklovlar va chegaralar
 
 - **So'rov chegaralari ikki qatlamda.** nginx (`deploy/nginx/default.conf.template`): bitta IP'dan
-  API 20 so'rov/s (burst 60), sahifalar 10 so'rov/s (burst 40); statik fayllar va to'lov
+  API 20 so'rov/s (burst 60), sahifalar 10 so'rov/s (burst 40), Next'ning fon so'rovlari (prefetch) alohida
+  30 so'rov/s (burst 100) — sahifa chegarasini yemasin; statik fayllar va to'lov
   callback'lari cheklanmaydi. Backend: kirish/OTP 5/daq, qolgan himoyalangan yo'llar 300/daq (IP).
   Ochiq katalog backend'da cheklanmaydi — web server SSR so'rovlarini bitta IP'dan yuboradi.
 - Backend chegarasi xotirada: bitta `backend` konteyner uchun to'g'ri. Bir nechta instansiyaga
