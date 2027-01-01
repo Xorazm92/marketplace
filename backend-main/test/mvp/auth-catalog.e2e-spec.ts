@@ -24,6 +24,12 @@ describe('auth va katalog (e2e)', () => {
       expect(rows.every((row) => row.otp_code !== code)).toBe(true);
     });
 
+    // Eskiz faqat tasdiqlangan shablonni (ID 55247) o'tkazadi: bitta belgi farq qilsa ham SMS ketmaydi va hech kim kira olmaydi.
+    it("SMS matni Eskiz'da tasdiqlangan shablon bilan belgima-belgi bir xil", async () => {
+      await loginUser(t, '+998901234567');
+      expect(t.sent[0].message.replace(/\d{6}/, '123456')).toBe("<#>inbola.uz portali. Ro'yhatdan o'tish uchun tasdiqlash kodi(code):123456 phone");
+    });
+
     it('raqamni har xil yozilishini bitta hisobga keltiradi', async () => {
       const a = await loginUser(t, '901234567');
       await t.http().post('/api/v1/auth/otp/send').send({ phone_number: '+998 90 123-45-67' }).expect(429); // 60s kutish

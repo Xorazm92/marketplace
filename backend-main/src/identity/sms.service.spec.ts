@@ -29,7 +29,7 @@ describe('SmsService', () => {
   it("provayder xatosida logga to'liq raqam ham, kod ham tushmaydi", async () => {
     http.post.mockResolvedValueOnce({ data: { data: { token: 't' } } }).mockRejectedValueOnce(Object.assign(new Error('boom'), { isAxiosError: true, response: { status: 500 } }));
     http.isAxiosError.mockReturnValue(true);
-    await expect(new SmsService(config(eskiz)).send('+998901234567', 'INBOLA: tasdiqlash kodi 123456.')).rejects.toThrow();
+    await expect(new SmsService(config(eskiz)).send('+998901234567', 'tasdiqlash kodi(code):123456 phone')).rejects.toThrow();
     expect(logged).toContain('+99890*****67');
     expect(logged).not.toContain('901234567');
     expect(logged).not.toContain('123456');

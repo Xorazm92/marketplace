@@ -82,7 +82,9 @@ export class OtpService {
       select: { id: true },
     });
     try {
-      await this.sms.send(phone, `INBOLA: tasdiqlash kodi ${code}. Kodni hech kimga bermang.`);
+      // Eskiz'da tasdiqlangan shablon (ID 55247), imlosi ham o'sha holicha. Boshqa matnni Eskiz rad etadi:
+      // o'zgartirishdan oldin yangi shablon tasdiqlansin.
+      await this.sms.send(phone, `<#>inbola.uz portali. Ro'yhatdan o'tish uchun tasdiqlash kodi(code):${code} phone`);
     } catch (error) {
       // SMS ketmadi (provayder xatosi): kod yozuvi qolsa, xaridor hech narsa olmagan holda
       // 1 daqiqa kutishga va kunlik chegaraga tushardi, oldingi (yetib borgan) kodi esa

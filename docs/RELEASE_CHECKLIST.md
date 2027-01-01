@@ -16,7 +16,7 @@ Docker, sertifikat, `.env.prod`, admin va cron'larni `sudo bash scripts/setup-se
 - [ ] `.env.prod` to'ldirilgan (`chmod 600`), repoda yo'q. Har secret — `openssl rand -hex 32`:
       `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_OTP_SECRET`.
 - [ ] `ESKIZ_EMAIL`/`ESKIZ_PASSWORD` — busiz prod backend ishga tushmaydi **[T]**. SMS shabloni
-      (`INBOLA: tasdiqlash kodi ...`) Eskiz'da tasdiqlangan **[S]**.
+      Eskiz'da tasdiqlangan (ID 55247); kod aynan shu matnni yuboradi **[T]**, haqiqiy SMS yetib borishi **[S]**.
 - [ ] To'lov: ishlatiladigan provayderning id + kaliti. Bo'sh qoldirilgan provayder checkout'da
       ko'rinmaydi **[T]**. Kabinetlardagi callback manzillari — `DEPLOYMENT.md` §3 **[S]**.
 - [ ] Yetkazish narxi qoidasi belgilangan: `SHIPPING_FLAT_FEE`, `FREE_SHIPPING_FROM` (hozir 0).
