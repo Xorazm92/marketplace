@@ -100,7 +100,7 @@ Yangi topilmalar — §10. Docker image'lari, compose va `guard-bash` sinovi bu 
 Kod bilan emas, muhit va qaror bilan bog'liq — shu sababli bu yerda bajarilmagan:
 
 1. Payme va Click **sandbox kalitlari** bilan uchidan-uchiga to'lov (F2).
-2. Eskiz hisobida **SMS shabloni** tasdiqlanishi (matn: `INBOLA: tasdiqlash kodi ...`).
+2. **Haqiqiy SMS** sinovi: shablon tasdiqlangan (ID 55247, matni `backend-main/src/identity/otp.service.ts` da), lekin telefonga yetib borishi tekshirilmagan.
 3. VPS'da `docker compose build` va birinchi `deploy.sh` (O2, O3); staging'da **tiklash sinovi** (O4).
 4. Yetkazish narxi qoidasi (`SHIPPING_FLAT_FEE`, `FREE_SHIPPING_FROM`) — hozir 0.
 5. Uzum: hujjat va kalitlar (ICEBOX).

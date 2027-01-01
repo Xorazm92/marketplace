@@ -18,7 +18,7 @@ export async function lastOtp(phone = "+998901234567"): Promise<string> {
 
 function readOtp(phone: string): string {
   const log = readFileSync(".e2e/api.log", "utf8");
-  const codes = [...log.matchAll(new RegExp(`\\[DEV SMS\\] \\${phone}: INBOLA: tasdiqlash kodi (\\d{6})`, "g"))];
+  const codes = [...log.matchAll(new RegExp(`\\[DEV SMS\\] \\${phone}: .*tasdiqlash kodi\\(code\\):(\\d{6})`, "g"))];
   return codes.length ? codes[codes.length - 1][1] : "";
 }
 
