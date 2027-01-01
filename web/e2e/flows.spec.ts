@@ -109,6 +109,23 @@ test("mehmon: yurakcha bosilganda kirishdan keyin tanlangan filtrga qaytadi; yo�
   await expect(page.locator("main h3").first()).toBeVisible();
 });
 
+test("mahsulot sahifasi: yashirilgan yoki oʻchirilgani ochilmaydi, yangi narx darhol koʻrinadi", async ({ page, request }) => {
+  let slug = "";
+  const open = async () => (await page.goto(`/p/${slug}`))?.status();
+  await withProduct(request, { title: "Yashiriladigan mahsulot", stock: 2 }, async (product, admin) => {
+    slug = product.slug;
+    const edit = async (data: object) => expect((await request.patch(`${API}/admin/products/${product.id}`, { headers: admin, data })).status()).toBe(200);
+    // Avval ochiladi: xato faqat sahifa keshga tushgandan keyin chiqardi.
+    expect(await open()).toBe(200);
+    await edit({ is_active: false });
+    expect(await open()).toBe(404);
+    await edit({ is_active: true, price: 12_000 });
+    expect(await open()).toBe(200);
+    await expect(page.getByText(/^12\s000 soʻm$/).first()).toBeVisible();
+  });
+  expect(await open()).toBe(404);
+});
+
 test("buyurtma: notoʻgʻri raqam — «topilmadi»; toʻlov sahifasidan «Orqaga» buyurtmaga olib boradi", async ({ page, request }) => {
   const customer = bearer(await signInUser(page, request, "+998961110004", "Qaytgan"));
   for (const id of ["abc", "99999999999", "0", "999999"]) {

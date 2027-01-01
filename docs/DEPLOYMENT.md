@@ -202,6 +202,7 @@ serverda bu yo'l hali yurilmagan.
 - `TRUST_PROXY_HEADERS=true` web konteynerida faqat oldida nginx turgani uchun yoqilgan.
 - To'lanmagan onlayn buyurtmalarni bekor qiluvchi taymer ham backend ichida — bir nechta
   instansiyada u har birida ishlaydi (idempotent, lekin ortiqcha).
-- Katalogga qo'shilgan mahsulot do'kon sahifasida 60 soniyagacha kechikib ko'rinadi (Next keshi).
+- Katalogga qo'shilgan mahsulot do'kon sahifasida 60 soniyagacha kechikib ko'rinadi (Next keshi). Mahsulotning
+  o'z sahifasi keshlanmaydi: yangi narx va yashirish darhol kuchga kiradi.
 - Baza ulanishlari hovuzi: Prisma standarti (CPU × 2 + 1). O'zgartirish — `DATABASE_URL` ga
   `?connection_limit=N` (`backend-main/.env.example`).
