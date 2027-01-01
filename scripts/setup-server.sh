@@ -13,9 +13,13 @@
 #   sudo --preserve-env=DOMAIN,ESKIZ_EMAIL,ESKIZ_PASSWORD,... bash scripts/setup-server.sh
 # Parol va kalitlarni `sudo env PAROL=...` ko'rinishida bermang: buyruq satri sudo jurnalida va ps'da qoladi.
 # SELF_SIGNED=1 — Let's Encrypt o'rniga o'z sertifikati: faqat sinov (CI) uchun.
+# TUNNEL=1 — 80/443 band yoki NAT ortidagi server: sayt faqat 127.0.0.1:18443 da, tashqariga Cloudflare tunneli chiqaradi.
+# CATALOG=backups/kochirish — bo'sh bazaga tayyor katalogni tiklaydi (admin undan keyin yaratiladi).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
+# apt ishlaganda Ubuntu boshqa xizmatlarni o'zicha qayta ishga tushirmasin: serverda boshqa loyiha bo'lishi mumkin.
+export NEEDRESTART_SUSPEND=1
 
 die() { echo "XATO: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "root kerak: sudo bash scripts/setup-server.sh"
@@ -59,6 +63,8 @@ ask_admin() {
     echo "Ikki parol bir xil emas. Qayta kiriting."
   done
 }
+
+[ -z "${CATALOG:-}" ] || [ -s "$CATALOG/db.dump" ] || die "$CATALOG/db.dump topilmadi"
 
 echo "== 1/7 Sozlamalar"
 if [ -f .env.prod ]; then
@@ -126,6 +132,7 @@ else
     line CASH_ON_DELIVERY_ENABLED "${CASH_ON_DELIVERY_ENABLED:-true}"
     line SHIPPING_FLAT_FEE "$SHIPPING_FLAT_FEE"
     line FREE_SHIPPING_FROM "$FREE_SHIPPING_FROM"
+    [ "${TUNNEL:-0}" != 1 ] || line COMPOSE_OVERRIDE docker-compose.tunnel.yml
   } > "$tmp"
   chown "$OWNER": "$tmp"
   mv "$tmp" .env.prod
@@ -135,6 +142,11 @@ fi
 # Haqiqat manbai — fayl: qayta ishga tushirishda muhitdagi boshqa DOMAIN e'tiborga olinmaydi.
 DOMAIN="$(set -a; . ./.env.prod; printf '%s' "$DOMAIN")"
 [ -n "$DOMAIN" ] || die ".env.prod da DOMAIN bo'sh"
+# Rejim ham fayldan: qayta ishga tushirishda TUNNEL=1 unutilsa, skript band 80/443 portga urinmasin.
+OVERRIDE="$(set -a; . ./.env.prod; printf '%s' "${COMPOSE_OVERRIDE:-}")"
+if [ "$OVERRIDE" = docker-compose.tunnel.yml ]; then TUNNEL=1
+elif [ "${TUNNEL:-0}" = 1 ]; then die ".env.prod tunnelsiz yaratilgan: unga COMPOSE_OVERRIDE='docker-compose.tunnel.yml' qatorini qo'shing"
+else TUNNEL=0; fi
 
 echo "== 2/7 Xotira"
 # 2 GB serverda `next build` xotiraga sig'may, sababi ko'rinmasdan ("Killed") yiqilishi mumkin.
@@ -166,11 +178,12 @@ live="/etc/letsencrypt/live/$DOMAIN"
 mkdir -p /var/www/certbot
 if [ -f "$live/fullchain.pem" ]; then
   echo "bor"
-elif [ "${SELF_SIGNED:-0}" = 1 ]; then
+elif [ "${SELF_SIGNED:-0}" = 1 ] || [ "$TUNNEL" = 1 ]; then
+  # Tunnel rejimida bu sertifikat faqat cloudflared bilan nginx orasida (shu mashina ichida); xaridor Cloudflare'nikini ko'radi.
   mkdir -p "$live"
-  openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=$DOMAIN" -addext "subjectAltName=DNS:$DOMAIN" \
+  openssl req -x509 -newkey rsa:2048 -nodes -days "$([ "$TUNNEL" = 1 ] && echo 3650 || echo 30)" -subj "/CN=$DOMAIN" -addext "subjectAltName=DNS:$DOMAIN" \
     -keyout "$live/privkey.pem" -out "$live/fullchain.pem" 2>/dev/null
-  echo "o'zi imzolagan sertifikat — FAQAT SINOV UCHUN"
+  [ "$TUNNEL" = 1 ] && echo "ichki sertifikat (tunnel)" || echo "o'zi imzolagan sertifikat — FAQAT SINOV UCHUN"
 else
   getent ahostsv4 "$DOMAIN" >/dev/null || die "$DOMAIN topilmadi: DNS'da A-yozuvni shu server IP'siga yo'naltiring va qayta ishga tushiring"
   command -v certbot >/dev/null || { apt-get update -q; apt-get install -yq certbot; }
@@ -182,7 +195,18 @@ echo "== 5/7 Deploy"
 as_owner bash scripts/deploy.sh
 
 echo "== 6/7 Hududlar, bo'limlar va admin"
-C=(docker compose -f docker-compose.prod.yml --env-file .env.prod)
+C=(docker compose -f docker-compose.prod.yml ${OVERRIDE:+-f "$OVERRIDE"} --env-file .env.prod)
+if [ -n "${CATALOG:-}" ]; then
+  # restore.sh bazani to'liq almashtiradi: faqat mahsulot ham, buyurtma ham yo'q bazada.
+  used="$("${C[@]}" run --rm -T backend node -e '
+    const db = new (require("@prisma/client").PrismaClient)();
+    Promise.all([db.product.count(), db.order.count()]).then(([p, o]) => { console.log(p + o); return db.$disconnect(); });' </dev/null | tail -n 1)"
+  if [ "$used" = 0 ]; then
+    as_owner bash scripts/restore.sh "$CATALOG" <<<tiklash
+  else
+    echo "bazada mahsulot yoki buyurtma bor ($used) — katalog tiklanmadi"
+  fi
+fi
 "${C[@]}" run --rm -T backend npm run seed:prod </dev/null
 admins="$("${C[@]}" run --rm -T backend node -e '
   const db = new (require("@prisma/client").PrismaClient)();
@@ -205,7 +229,7 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 30 3 * * * $OWNER cd $ROOT && bash scripts/backup.sh >> backups/backup.log 2>&1
 CRON
-if [ "${SELF_SIGNED:-0}" != 1 ]; then
+if [ "${SELF_SIGNED:-0}" != 1 ] && [ "$TUNNEL" != 1 ]; then
   # Sertifikat standalone rejimda olingan, endi 80-port nginx'da: yangilash webroot orqali bo'lishi shart.
   # Ubuntu'ning o'z certbot taymeri standalone bilan urinib, har kuni yiqilardi.
   systemctl disable --now certbot.timer >/dev/null 2>&1 || true
@@ -213,7 +237,13 @@ if [ "${SELF_SIGNED:-0}" != 1 ]; then
 fi
 chmod 644 /etc/cron.d/inbola
 
-INSECURE="${SELF_SIGNED:-0}" bash scripts/smoke.sh "https://$DOMAIN"
+if [ "$TUNNEL" = 1 ]; then
+  INSECURE=1 LOCAL_PORTS=18080:18443 bash scripts/smoke.sh "https://$DOMAIN"
+  echo
+  echo "Server tayyor. Endi Cloudflare'da tunnelga $DOMAIN -> https://localhost:18443 (No TLS Verify) qo'shing — docs/DEPLOYMENT.md."
+else
+  INSECURE="${SELF_SIGNED:-0}" bash scripts/smoke.sh "https://$DOMAIN"
+fi
 
 echo
 echo "Do'kon ochiq: https://$DOMAIN   Admin: https://$DOMAIN/admin"
