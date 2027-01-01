@@ -1,4 +1,5 @@
 import { BadRequestException, Logger } from '@nestjs/common';
+import { PrismaClientUnknownRequestError } from '@prisma/client/runtime/library';
 import { setErrorReporter } from '../error-reporter';
 import { GlobalExceptionFilter } from './global-exception.filter';
 
@@ -46,6 +47,13 @@ describe('GlobalExceptionFilter', () => {
 
     run(new BadRequestException('x'));
     expect(reported).toHaveLength(1);
+  });
+
+  it('ishlatilayotgan yozuvni o\'chirish PostgreSQL 18 da ham 400 (RESTRICT kodi 23001)', () => {
+    const message = 'ConnectorError(ConnectorError { kind: QueryError(PostgresError { code: "23001", message: "update or delete on table" }) })';
+    const res = run(new PrismaClientUnknownRequestError(message, { clientVersion: '6' }));
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(reported).toHaveLength(0);
   });
 
   it('kuzatuv tizimining o\'zi yiqilsa ham javob qaytadi', () => {
