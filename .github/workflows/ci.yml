@@ -139,8 +139,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: echo "127.0.0.1 $DOMAIN" | sudo tee -a /etc/hosts
-      - name: 80/443 bo'shmi
-        run: sudo ss -Htanp '( sport = :80 or sport = :443 )'
+      # GitHub mashinalarining bir qismida 127.0.0.2:443 ni ularning o'z proksisi (outbound-proxy) egallagan: 0.0.0.0:443
+      # bandga uriladi. Domen /etc/hosts da 127.0.0.1 ga qaraydi, shuning uchun faqat shu manzil ochiladi.
+      - name: Portlar faqat 127.0.0.1 da
+        run: |
+          sed -i 's/"80:80", "443:443"/"127.0.0.1:80:80", "127.0.0.1:443:443"/' docker-compose.prod.yml
+          grep -q '127.0.0.1:443:443' docker-compose.prod.yml
       - name: Birinchi o'rnatish
         # Javoblar odam tergandek stdin'dan, savollar tartibida; bo'sh qator — standart qiymat.
         # Admin paroli avval xato teriladi: hisob o'sha xato parol bilan ochilmay, parol qayta so'ralishi kerak.
