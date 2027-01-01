@@ -16,7 +16,9 @@ export type Showcase = Array<{ category: Category; products: Product[] }>;
 
 export const serverApi = {
   products: (query: string) => get<Page<Product>>(`/products?${query}`).then((r) => r ?? { items: [], total: 0, page: 1, limit: 20, pages: 0 }),
-  product: (idOrSlug: string) => get<Product>(`/products/${encodeURIComponent(idOrSlug)}`, 30),
+  // Keshsiz: Next faqat 200 javobni saqlaydi. Admin mahsulotni yashirsa, 404 eski yozuvni almashtirmas va sahifa
+  // "Savatga" tugmasi bilan muddatsiz ochilaverardi. Sharhlar ham keshsiz, sahifa baribir har safar chiziladi.
+  product: (idOrSlug: string) => get<Product>(`/products/${encodeURIComponent(idOrSlug)}`, false),
   reviews: (productId: number) => get<Page<Review>>(`/reviews/product/${productId}?limit=20`, false),
   reviewStats: (productId: number) => get<ReviewStats>(`/reviews/product/${productId}/stats`, false),
   categories: () => get<Category[]>("/category", 300).then((r) => r ?? []),
