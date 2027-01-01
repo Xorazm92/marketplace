@@ -63,6 +63,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       status = HttpStatus.BAD_REQUEST;
       error = 'Bad Request';
       message = 'Son juda katta';
+    } else if (exception instanceof PrismaClientUnknownRequestError && exception.message.includes('code: "23001"')) {
+      // PostgreSQL 18 RESTRICT buzilishiga 23503 emas, 23001 beradi; Prisma 6 uni P2003 ga aylantirmaydi.
+      status = HttpStatus.BAD_REQUEST;
+      error = 'Database Error';
+      message = 'Bog\'liq ma\'lumotlar mavjud';
     } else {
       status = HttpStatus.INTERNAL_SERVER_ERROR;
       message = 'Ichki server xatosi';

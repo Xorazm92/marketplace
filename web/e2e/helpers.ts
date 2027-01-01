@@ -48,8 +48,9 @@ export async function signInAdmin(page: Page, request: APIRequestContext, creden
 }
 
 async function storeSession(page: Page, key: string, tokens: Tokens) {
-  // localStorage origin'ga bog'liq: avval shu saytning (ma'lumot so'ramaydigan) sahifasi ochiladi.
-  await page.goto("/login");
+  // localStorage origin'ga bog'liq: avval shu saytning manzili ochiladi. Sahifa emas, robots.txt: /login da React
+  // kech yuklansa, yozilgan sessiyani o'zi ishlatib, tokenni testdan oldin yangilab yuborardi.
+  await page.goto("/robots.txt");
   await page.evaluate(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify({ access_token: tokens.access_token, refresh_token: tokens.refresh_token })]);
 }
 

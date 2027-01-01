@@ -5,7 +5,12 @@
 # (web server SSR so'rovlarini bitta IP'dan yuboradi — backend ularni ajrata olmaydi).
 # Mobil operator NAT'i ortida ko'p xaridor bitta IP'da bo'lishi mumkin: qiymatlarni pasaytirmang.
 limit_req_zone $binary_remote_addr zone=inbola_api:10m rate=20r/s;
-limit_req_zone $binary_remote_addr zone=inbola_pages:10m rate=10r/s;
+# Next ko'rinib turgan har havolani oldindan so'raydi (prefetch): bitta sahifaga o'nga yaqin fon so'rovi. Ular alohida
+# hisoblanadi, aks holda xaridorning o'zi bosgan sahifa 429 olardi. Kaliti bo'sh so'rovni nginx hisobga olmaydi.
+map $http_next_router_prefetch $inbola_page_key { "" $binary_remote_addr; default ""; }
+map $http_next_router_prefetch $inbola_prefetch_key { "" ""; default $binary_remote_addr; }
+limit_req_zone $inbola_page_key zone=inbola_pages:10m rate=10r/s;
+limit_req_zone $inbola_prefetch_key zone=inbola_prefetch:10m rate=30r/s;
 limit_req_status 429;
 
 server {
@@ -74,6 +79,7 @@ server {
 
     location / {
         limit_req zone=inbola_pages burst=40 nodelay;
+        limit_req zone=inbola_prefetch burst=100 nodelay;
         proxy_pass $web;
     }
 }
