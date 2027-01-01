@@ -47,6 +47,28 @@ tahrirlang (`nano .env.prod`), so'ng:
 CI (`server-setup`) buni har o'zgarishda toza Ubuntu'da boshidan oxirigacha o'tkazadi, tiklash bilan
 birga. Faqat haqiqiy domen, Let's Encrypt, SMS va to'lov kalitlari u yerda sinalmaydi.
 
+### Cloudflare tunneli (80/443 band yoki server NAT ortida)
+
+Serverda boshqa loyiha ishlayotgan yoki tashqi IP bo'lmasa: do'kon faqat `127.0.0.1:18443` da turadi, tashqariga
+`cloudflared` chiqaradi. Boshqa loyihaning nginx'i, bazasi va portlariga tegilmaydi.
+
+1. O'rnatish (katalog tayyor bo'lsa — `CATALOG` bilan, bo'sh bazaga tiklanadi):
+
+   ```bash
+   sudo env TUNNEL=1 CATALOG=backups/kochirish bash scripts/setup-server.sh
+   ```
+
+   Rejim `.env.prod` dagi `COMPOSE_OVERRIDE` da qoladi: keyingi `deploy.sh`, `backup.sh`, `restore.sh` uni o'zi o'qiydi.
+   Qo'lda `docker compose` ishlatilsa, `-f docker-compose.prod.yml -f docker-compose.tunnel.yml` ikkalasi ham berilsin.
+2. Domen Cloudflare hisobida bo'lsin: dash.cloudflare.com → Add a domain, so'ng domen ro'yxatdan o'tgan joyda
+   NS yozuvlarini Cloudflare ko'rsatgan ikkitasiga almashtiring.
+3. Zero Trust → Networks → Tunnels → mavjud tunnel → Public hostname: `<domen>` → `HTTPS`, `localhost:18443`,
+   TLS bo'limida **No TLS Verify** yoqilgan. Eski A-yozuv xalaqit bersa, uni o'chiring.
+4. `bash scripts/smoke.sh https://<domen>`.
+
+Xaridor IP'si `CF-Connecting-IP` sarlavhasidan olinadi (`deploy/nginx/tunnel-realip.conf`), shuning uchun port tashqariga
+ochilmasin. CI (`server-setup-tunnel`) bu rejimni 80/443 band mashinada sinaydi; Cloudflare tomoni u yerda sinalmaydi.
+
 ## 1. Server tayyorlash (qo'lda)
 ```bash
 # Docker va compose plugin

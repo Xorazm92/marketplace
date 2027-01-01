@@ -1,0 +1,10 @@
+# Boshqa loyiha ishlab turgan, 80/443 portlari band yoki NAT ortidagi server uchun (docs/DEPLOYMENT.md, "Cloudflare tunneli").
+# Tashqariga port ochilmaydi: cloudflared shu mashinadan https://localhost:18443 ga ulanadi.
+# `.env.prod` dagi COMPOSE_OVERRIDE orqali yoqiladi, skriptlar uni o'zi o'qiydi.
+services:
+  nginx:
+    ports: !override
+      - "127.0.0.1:18080:80"
+      - "127.0.0.1:18443:443"
+    volumes:
+      - ./deploy/nginx/tunnel-realip.conf:/etc/nginx/conf.d/00-realip.conf:ro

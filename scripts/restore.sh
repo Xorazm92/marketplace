@@ -13,6 +13,8 @@ read -r -p "Joriy baza va rasmlar $dir bilan almashtiriladi. Davom etish uchun '
 #   ENV_FILE=/yo'l/env COMPOSE_OVERRIDE=/yo'l/override.yml COMPOSE_PROJECT_NAME=nom bash scripts/...
 ENV_FILE="${ENV_FILE:-.env.prod}"
 export ENV_FILE
+# Tunnel rejimida override nomi .env.prod da turadi: unutilib, 80/443 portga urinib saytni to'xtatib qo'ymasin.
+COMPOSE_OVERRIDE="${COMPOSE_OVERRIDE-$(sed -n "s/^COMPOSE_OVERRIDE='\(.*\)'$/\1/p" "$ENV_FILE" 2>/dev/null || true)}"
 COMPOSE="docker compose -f docker-compose.prod.yml${COMPOSE_OVERRIDE:+ -f $COMPOSE_OVERRIDE} --env-file $ENV_FILE"
 # shellcheck disable=SC1091
 set -a; . "$ENV_FILE"; set +a

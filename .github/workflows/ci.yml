@@ -200,6 +200,69 @@ jobs:
         if: failure()
         run: docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=100
 
+  # Boshqa sayt ishlab turgan, NAT ortidagi server: 80/443 band, domen hali ulanmagan, tashqariga Cloudflare tunneli chiqaradi.
+  server-setup-tunnel:
+    runs-on: ubuntu-latest
+    env:
+      DOMAIN: inbola.test
+      SUPPORT_PHONE: ""
+      ESKIZ_EMAIL: ci@example.com
+      ESKIZ_PASSWORD: ci-eskiz-password
+      SMS_FROM: "4546"
+      SHIPPING_FLAT_FEE: "0"
+      FREE_SHIPPING_FROM: "0"
+      PAYME_MERCHANT_ID: ""
+      CLICK_SERVICE_ID: ""
+      ADMIN_PHONE: "+998901112233"
+      ADMIN_PASSWORD: ci-admin-password
+      KEEP: DOMAIN,SUPPORT_PHONE,ESKIZ_EMAIL,ESKIZ_PASSWORD,SMS_FROM,SHIPPING_FLAT_FEE,FREE_SHIPPING_FROM,PAYME_MERCHANT_ID,CLICK_SERVICE_ID,ADMIN_PHONE,ADMIN_PASSWORD
+    steps:
+      - uses: actions/checkout@v4
+      - name: Portlarni boshqa loyiha band qilgan
+        run: |
+          mkdir /tmp/boshqa && echo boshqa-loyiha > /tmp/boshqa/index.html
+          for port in 80 443; do sudo nohup python3 -m http.server "$port" -d /tmp/boshqa > /dev/null 2>&1 & done
+          sleep 2
+          [ "$(curl -s http://127.0.0.1/)" = boshqa-loyiha ]
+      - name: O'rnatish (skript oxirida tutun sinovi ham o'tadi)
+        run: sudo --preserve-env=$KEEP env TUNNEL=1 bash scripts/setup-server.sh
+      - name: Boshqa loyiha joyida, do'kon esa faqat ichki portda
+        run: |
+          [ "$(curl -s http://127.0.0.1/)" = boshqa-loyiha ]
+          [ "$(docker port inbola-nginx-1 | sort | tr '\n' ' ')" = "443/tcp -> 127.0.0.1:18443 80/tcp -> 127.0.0.1:18080 " ]
+          ! grep -q certbot /etc/cron.d/inbola
+      - name: So'rov chegarasi har xaridorga alohida
+        run: |
+          code() { curl -ks --connect-to "$DOMAIN:443:127.0.0.1:18443" -o /dev/null -w '%{http_code}\n' -H "CF-Connecting-IP: $1" "https://$DOMAIN/login"; }
+          export -f code
+          seq 150 | xargs -P 30 -I{} bash -c 'code 203.0.113.10' | sort | uniq -c | tee birinchi.txt
+          grep -q 429 birinchi.txt
+          [ "$(code 203.0.113.20)" = 200 ]
+      - name: Oddiy deploy tunnel rejimini o'zi eslab qoladi
+        run: |
+          bash scripts/deploy.sh
+          INSECURE=1 LOCAL_PORTS=18080:18443 bash scripts/smoke.sh "https://$DOMAIN"
+      - name: Bo'sh serverga tayyor katalog bilan o'rnatish
+        run: |
+          sql() { docker exec inbola-postgres-1 psql -U inbola -d inbola_marketplace -Atc "$1"; }
+          sql "insert into region (name, \"updatedAt\") values ('Katalogdan kelgan', now())"
+          bash scripts/backup.sh
+          catalog=$(ls -d backups/*/ | tail -n 1)
+          docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.prod down -v
+          sudo --preserve-env=$KEEP env CATALOG="$catalog" bash scripts/setup-server.sh
+          [ "$(sql "select count(*) from region where name = 'Katalogdan kelgan'")" = 1 ]
+          [ "$(sql 'select count(*) from admin')" = 1 ]
+      - name: Mahsulot bor bazani katalog almashtirmaydi
+        run: |
+          sql() { docker exec inbola-postgres-1 psql -U inbola -d inbola_marketplace -Atc "$1"; }
+          sql "insert into product (title, price, currency_id, description, \"updatedAt\") select 'Yangi', 1000, id, 'x', now() from currency limit 1"
+          sudo --preserve-env=$KEEP env CATALOG="$(ls -d backups/*/ | head -n 1)" bash scripts/setup-server.sh | tee qayta.log
+          grep -q "katalog tiklanmadi" qayta.log
+          [ "$(sql 'select count(*) from product')" = 1 ]
+      - name: Loglar
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml -f docker-compose.tunnel.yml --env-file .env.prod logs --tail=100
+
   # Toza klondan image build: lokalda mavjud bo'lgan (repoda yo'q) fayllarga tayanib qolgan
   # Dockerfile shu yerda yiqiladi (web/Dockerfile bilan shunday bo'lgan).
   docker:

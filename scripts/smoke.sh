@@ -2,6 +2,7 @@
 # Deploy'dan keyingi tutun sinovi: ishlab turgan saytni tashqaridan tekshiradi, hech narsa yozmaydi.
 #   bash scripts/smoke.sh https://inbola.uz
 # INSECURE=1 — o'zi imzolagan sertifikatli sinov muhiti uchun.
+# LOCAL_PORTS=18080:18443 — DNS o'rniga shu mashinadagi portlar (tunnel rejimi, domen hali ulanmagan).
 set -uo pipefail
 SITE="${1:?Manzilni bering: bash scripts/smoke.sh https://<domen>}"
 SITE="${SITE%/}"
@@ -9,6 +10,7 @@ SITE="${SITE%/}"
 
 CURL=(curl -sS --max-time 15)
 [ "${INSECURE:-0}" = 1 ] && CURL+=(-k)
+[ -z "${LOCAL_PORTS:-}" ] || CURL+=(--connect-to "${SITE#https://}:80:127.0.0.1:${LOCAL_PORTS%:*}" --connect-to "${SITE#https://}:443:127.0.0.1:${LOCAL_PORTS#*:}")
 FAILED=0
 check() { # <nom> <kutilgan> <haqiqiy>
   if [ "$2" = "$3" ]; then echo "  ok    $1"; else echo "  XATO  $1: kutilgan '$2', keldi '$3'"; FAILED=1; fi
