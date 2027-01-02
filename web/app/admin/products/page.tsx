@@ -35,7 +35,7 @@ function Products() {
           <Table head={["", "Nomi", "Boʻlim", "Narx", "Zaxira", "Holat"]}>
             {data.items.map((p) => (
               <tr key={p.id}>
-                <td className="w-16 py-2 pl-3"><ProductImage src={p.images[0]?.url} alt="" className="h-12 w-12 max-w-none rounded-lg text-[10px]" /></td>
+                <td className="w-16 py-2 pl-3"><ProductImage src={p.images[0]?.url} alt="" sizes="48px" className="h-12 w-12 max-w-none rounded-lg text-[10px]" /></td>
                 <td className="px-3 py-2">
                   <Link href={`/admin/products/${p.id}`} className={`${tapArea} font-semibold text-ink underline underline-offset-4 hover:text-accent`}>{p.title}</Link>
                   {p.sku && <span className="block text-xs text-ink-soft">{p.sku}</span>}

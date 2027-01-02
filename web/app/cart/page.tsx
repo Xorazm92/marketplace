@@ -95,7 +95,7 @@ function Cart() {
       <ul className="divide-y divide-line border-y border-line">
         {cart.items.map((item) => (
           <li key={item.id} className="flex gap-4 py-5">
-            <ProductImage src={item.product.product_image[0]?.url} alt="" className="h-24 w-24 shrink-0 rounded-xl sm:h-32 sm:w-32" />
+            <ProductImage src={item.product.product_image[0]?.url} alt="" sizes="128px" className="h-24 w-24 shrink-0 rounded-xl sm:h-32 sm:w-32" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <Link href={`/p/${item.product.slug}`} className={`${tapPadding} min-w-0 flex-1 basis-40 leading-snug hover:underline`}>{item.product.title}</Link>

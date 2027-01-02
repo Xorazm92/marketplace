@@ -161,7 +161,7 @@ function Checkout() {
         <ul className="max-h-80 space-y-3 overflow-y-auto text-sm">
           {cart.items.map((item) => (
             <li key={item.id} className="flex items-center gap-3">
-              <ProductImage src={item.product.product_image[0]?.url} alt="" className="h-14 w-14 shrink-0 rounded-lg" />
+              <ProductImage src={item.product.product_image[0]?.url} alt="" sizes="56px" className="h-14 w-14 shrink-0 rounded-lg" />
               <span className="min-w-0 flex-1 leading-snug">
                 {item.product.title} × {item.quantity}
                 {item.problem && <span className="block font-semibold text-block-red">{item.problem}</span>}

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ageLabel, formatSum } from "@/lib/format";
 import type { Product } from "@/lib/types";
@@ -5,8 +6,12 @@ import { FavoriteButton } from "./favorite-button";
 import { LinkPending } from "./link-pending";
 import { LogoMark } from "./logo";
 
+// Katalog kartasi. Telefonda u ekranning yarmi, lekin 34vw deyiladi: 3x zichlikda koʻzga farqi yoʻq, hajmi esa ikki baravar kam.
+const CARD_SIZES = "(min-width: 1024px) 300px, 34vw";
+
 // `eager` — birinchi ekrandagi rasmlar: kechiktirilsa (lazy), sahifa ochilganda boʻsh kataklar koʻrinib turardi.
-export function ProductImage({ src, alt, className = "", eager = false }: { src?: string | null; alt: string; className?: string; eager?: boolean }) {
+// `sizes` — rasm ekranda egallaydigan en: brauzer shunga yarasha kichik nusxani oladi (next.config.ts, images).
+export function ProductImage({ src, alt, className = "", eager = false, sizes = CARD_SIZES }: { src?: string | null; alt: string; className?: string; eager?: boolean; sizes?: string }) {
   if (!src) {
     return (
       <div className={`grid place-items-center bg-paper ${className}`} aria-hidden>
@@ -14,8 +19,10 @@ export function ProductImage({ src, alt, className = "", eager = false }: { src?
       </div>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element -- rasmlar backendʼdan /uploads orqali; next/image local IPʼni optimallashtirmaydi
-  return <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className={`bg-paper object-cover ${className}`} />;
+  // width/height — faqat nisbat uchun; haqiqiy oʻlchamni className beradi.
+  return (
+    <Image src={src} alt={alt} width={640} height={800} sizes={sizes} unoptimized={!src.startsWith("/uploads/")} loading={eager ? "eager" : "lazy"} fetchPriority={eager ? "high" : undefined} className={`bg-paper object-cover ${className}`} />
+  );
 }
 
 export function Stars({ value, className = "", size = "h-3.5 w-3.5" }: { value: number; className?: string; size?: string }) {
