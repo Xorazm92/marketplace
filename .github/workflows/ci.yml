@@ -246,9 +246,17 @@ jobs:
           seq 150 | xargs -P 30 -I{} bash -c 'code 203.0.113.10' | sort | uniq -c | tee birinchi.txt
           grep -q 429 birinchi.txt
           [ "$(code 203.0.113.20)" = 200 ]
-      - name: Oddiy deploy tunnel rejimini o'zi eslab qoladi
+      - name: www va http asosiy https manzilga o'tadi
         run: |
+          to() { curl -ks --connect-to "::127.0.0.1:18443" -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+          [ "$(to "https://www.$DOMAIN/catalog?q=a")" = "301 https://$DOMAIN/catalog?q=a" ]
+          [ "$(to -H 'X-Forwarded-Proto: http' "https://$DOMAIN/login")" = "301 https://$DOMAIN/login" ]
+          [ "$(to -H 'X-Forwarded-Proto: https' "https://$DOMAIN/login")" = "200 " ]
+      - name: Oddiy deploy tunnel rejimini o'zi eslab qoladi, yangi nginx sozlamasini oladi
+        run: |
+          echo '# deploy-belgisi' >> deploy/nginx/default.conf.template
           bash scripts/deploy.sh
+          docker exec inbola-nginx-1 grep -q deploy-belgisi /etc/nginx/conf.d/default.conf
           INSECURE=1 LOCAL_PORTS=18080:18443 bash scripts/smoke.sh "https://$DOMAIN"
       - name: Bo'sh serverga tayyor katalog bilan o'rnatish
         run: |

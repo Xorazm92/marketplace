@@ -41,7 +41,9 @@ $COMPOSE up -d postgres
 $COMPOSE run --rm backend npx prisma migrate deploy
 
 echo "== 4/5 Ishga tushirish"
-$COMPOSE up -d backend web nginx
+$COMPOSE up -d backend web
+# nginx sozlamasi bind mount: fayl o'zgarganini compose sezmaydi, eski sozlama bilan ishlayverardi.
+$COMPOSE up -d --force-recreate --no-deps nginx
 
 echo "== 5/5 Tekshirish"
 for i in $(seq 1 30); do

@@ -64,6 +64,7 @@ Serverda boshqa loyiha ishlayotgan yoki tashqi IP bo'lmasa: do'kon faqat `127.0.
    NS yozuvlarini Cloudflare ko'rsatgan ikkitasiga almashtiring.
 3. Zero Trust → Networks → Tunnels → mavjud tunnel → Public hostname: `<domen>` → `HTTPS`, `localhost:18443`,
    TLS bo'limida **No TLS Verify** yoqilgan. Eski A-yozuv xalaqit bersa, uni o'chiring.
+   `www.<domen>` ham kerak bo'lsa, xuddi shunday qo'shiladi: nginx uni asosiy domenga o'tkazadi.
 4. `bash scripts/smoke.sh https://<domen>`.
 
 Xaridor IP'si `CF-Connecting-IP` sarlavhasidan olinadi (`deploy/nginx/tunnel-realip.conf`), shuning uchun port tashqariga
