@@ -8,9 +8,9 @@ const TONES = ["bg-[#fdebd2]", "bg-[#dcefe6]", "bg-[#e3e8f8]", "bg-[#f8e1e7]", "
 
 // Boʻlim muqovasi — shu boʻlimdagi birinchi fotoli mahsulot (alohida rasm yuklash shart emas).
 // Foto boʻlmasa — boʻlim belgisi: bir xil harfli kartochkalar ("K", "K") boʻlimlarni ajratib bermasdi.
-function Cover({ item, index, iconSize, className }: { item: Showcase[number]; index: number; iconSize: string; className: string }) {
+function Cover({ item, index, iconSize, sizes, className }: { item: Showcase[number]; index: number; iconSize: string; sizes: string; className: string }) {
   const image = item.products.find((product) => product.images[0])?.images[0].url;
-  if (image) return <ProductImage src={image} alt="" className={`${className} transition duration-300 group-hover:scale-105`} />;
+  if (image) return <ProductImage src={image} alt="" sizes={sizes} className={`${className} transition duration-300 group-hover:scale-105`} />;
   return (
     <span className={`grid place-items-center text-ink/70 transition duration-300 group-hover:scale-105 ${TONES[index % TONES.length]} ${className}`}>
       <CategoryIcon slug={item.category.slug} className={iconSize} />
@@ -31,7 +31,7 @@ export function CategoryTiles({ showcase, active, size = "large" }: { showcase: 
             <li key={item.category.id} className={small ? "w-20 shrink-0 sm:w-24" : "min-w-32 flex-1 sm:min-w-28"}>
               <Link href={`/catalog?category=${item.category.slug}`} aria-current={selected ? "page" : undefined} className="group block text-center">
                 <span className={`relative mx-auto block overflow-hidden ${small ? "h-18 w-18 rounded-full sm:h-22 sm:w-22" : "rounded-2xl"} ${selected ? "ring-2 ring-ink ring-offset-2" : ""}`}>
-                  <Cover item={item} index={i} iconSize={small ? "h-8 w-8" : "h-12 w-12"} className={small ? "h-full w-full" : "aspect-square w-full"} />
+                  <Cover item={item} index={i} iconSize={small ? "h-8 w-8" : "h-12 w-12"} sizes={small ? "80px" : "128px"} className={small ? "h-full w-full" : "aspect-square w-full"} />
                   <LinkPending />
                 </span>
                 <span className={`mt-2 block leading-snug group-hover:underline ${small ? "text-[13px]" : "text-sm"} ${selected ? "font-bold" : "font-semibold"}`}>{item.category.name}</span>

@@ -97,7 +97,7 @@ function OrderView() {
         <ul className="h-fit divide-y divide-line border-y border-line">
           {order.items.map((item) => (
             <li key={item.product_id} className="flex gap-4 py-4">
-              <ProductImage src={item.image} alt="" className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24" />
+              <ProductImage src={item.image} alt="" sizes="96px" className="h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 {item.slug ? <Link href={`/p/${item.slug}`} className={`${tapArea} leading-snug hover:underline`}>{item.title}</Link> : <span className="leading-snug">{item.title}</span>}
                 <span className="font-semibold">{item.quantity} × {formatSum(item.unit_price)}</span>

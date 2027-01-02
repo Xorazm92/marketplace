@@ -58,7 +58,7 @@ function Orders() {
               <p className="text-sm text-ink-soft">{formatDate(order.createdAt)}, {order.items.length} ta mahsulot</p>
             </div>
             <div className="flex gap-2">
-              {order.items.slice(0, 4).map((item) => <ProductImage key={item.product_id} src={item.image} alt="" className="h-14 w-14 rounded-lg" />)}
+              {order.items.slice(0, 4).map((item) => <ProductImage key={item.product_id} src={item.image} alt="" sizes="56px" className="h-14 w-14 rounded-lg" />)}
               {order.items.length > 4 && <span className="grid h-14 w-14 place-items-center rounded-lg bg-paper text-sm font-semibold text-ink-soft">+{order.items.length - 4}</span>}
             </div>
             <div className="flex items-center justify-between gap-3 sm:min-w-56 sm:justify-end">

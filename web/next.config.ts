@@ -28,6 +28,17 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   turbopack: { root: path.join(__dirname) },
   poweredByHeader: false,
+  // Mahsulot rasmlari joyiga yarasha kichraytirilib, WebP'da yuboriladi: aslida har biri 60–130 KB va telefonda
+  // (sekin 4G) katalog 10 soniyada yuklanardi. Faqat oʻz rasmlarimiz: aks holda begona ham shu serverda rasm ishlatardi.
+  images: {
+    localPatterns: [{ pathname: "/uploads/**", search: "" }],
+    imageSizes: [64, 128, 256, 384, 480],
+    deviceSizes: [640, 828, 1200],
+    // Fayl nomi UUID va mazmuni oʻzgarmaydi — bir yil saqlansa boʻladi.
+    minimumCacheTTL: 31_536_000,
+    // Standart chegara — boʻsh diskning yarmi; server boshqa loyihalar bilan umumiy.
+    maximumDiskCacheSize: 2_000_000_000,
+  },
   async headers() {
     return [
       {

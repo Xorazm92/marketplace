@@ -47,7 +47,7 @@ export function ProductGallery({ images, title }: { images: Image[]; title: stri
               aria-pressed={i === index}
               className={`shrink-0 overflow-hidden rounded-lg ${i === index ? "ring-2 ring-ink" : "opacity-75 hover:opacity-100"}`}
             >
-              <ProductImage src={image.url} alt="" className="h-16 w-16" />
+              <ProductImage src={image.url} alt="" sizes="64px" className="h-16 w-16" />
             </button>
           ))}
         </div>
@@ -56,7 +56,7 @@ export function ProductGallery({ images, title }: { images: Image[]; title: stri
         <div ref={track} onScroll={onScroll} onPointerDown={() => { target.current = null; }} onWheel={() => { target.current = null; }} className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth rounded-2xl motion-reduce:scroll-auto">
           {images.map((image, i) => (
             <button key={image.id} type="button" onClick={() => dialog.current?.showModal()} aria-label={`${i + 1}-rasmni kattalashtirish`} tabIndex={i === index ? 0 : -1} className="w-full shrink-0 cursor-zoom-in snap-center">
-              <ProductImage src={image.url} alt={i === 0 ? title : `${title}, ${i + 1}-rasm`} eager={i === 0} className="aspect-square w-full" />
+              <ProductImage src={image.url} alt={i === 0 ? title : `${title}, ${i + 1}-rasm`} eager={i === 0} sizes="(min-width: 1024px) 640px, 100vw" className="aspect-square w-full" />
             </button>
           ))}
         </div>
@@ -80,7 +80,7 @@ export function ProductGallery({ images, title }: { images: Image[]; title: stri
         className="m-0 h-dvh max-h-none w-screen max-w-none bg-white p-0 backdrop:bg-black/60"
       >
         <div className="relative grid h-full w-full place-items-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- product-card.tsx dagi sabab */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- toʻliq ekranda asl rasm kerak, kichraytirilgani emas */}
           <img src={images[index].url} alt={title} loading="lazy" className="max-h-dvh max-w-full object-contain" />
           <button type="button" aria-label="Yopish" onClick={() => dialog.current?.close()} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white shadow-[0_1px_6px_rgba(34,34,34,0.25)]"><Icon name="close" /></button>
           {many && (

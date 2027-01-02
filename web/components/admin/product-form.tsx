@@ -229,7 +229,7 @@ export function ProductForm({ product, onSaved }: { product?: AdminProduct; onSa
               {/* Server muqovani birinchi qaytaradi; asosiysi oʻchirilgan boʻlsa ham xaridor aynan birinchisini koʻradi. */}
               {current.images.map((image, index) => (
                 <div key={image.id} className="relative text-center text-xs font-semibold">
-                  <ProductImage src={image.url} alt="" className="aspect-square w-full rounded-lg border border-line" />
+                  <ProductImage src={image.url} alt="" sizes="160px" className="aspect-square w-full rounded-lg border border-line" />
                   <button type="button" className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-white text-lg leading-none text-block-red shadow-[0_1px_4px_rgba(34,34,34,0.25)] disabled:opacity-50" onClick={() => removeImage(image.id)} disabled={busy} aria-label="Rasmni oʻchirish">×</button>
                   {index === 0
                     ? <p className="py-2 text-block-green">Muqova</p>

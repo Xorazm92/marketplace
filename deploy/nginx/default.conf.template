@@ -81,6 +81,12 @@ server {
         proxy_pass $web;
     }
 
+    # Kichraytirilgan mahsulot rasmlari: bitta sahifada 30 tagacha — /uploads/ kabi cheklanmaydi. Yuk chegarali:
+    # o'lchamlar ro'yxati qat'iy, har nusxa bir marta tayyorlanib diskda saqlanadi (web/next.config.ts).
+    location = /_next/image {
+        proxy_pass $web;
+    }
+
     location / {
         limit_req zone=inbola_pages burst=40 nodelay;
         limit_req zone=inbola_prefetch burst=100 nodelay;

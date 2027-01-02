@@ -45,7 +45,7 @@ function HeroPhoto({ product, tone, main = false }: { product?: Product; tone: s
   if (!product) return <div className={`aspect-square ${place} ${tone}`} />;
   return (
     <Link href={`/p/${product.slug}`} aria-label={product.title} className={`group relative overflow-hidden ${place}`}>
-      <ProductImage src={product.images[0].url} alt="" eager className="aspect-square h-full w-full transition duration-500 group-hover:scale-105" />
+      <ProductImage src={product.images[0].url} alt="" eager sizes={main ? undefined : "(min-width: 1024px) 190px, 25vw"} className="aspect-square h-full w-full transition duration-500 group-hover:scale-105" />
       <span className={`absolute whitespace-nowrap rounded-full bg-white font-semibold shadow-[0_1px_4px_rgba(34,34,34,0.25)] ${main ? "bottom-3 left-3 px-3 py-1.5 text-sm" : "bottom-2 left-2 hidden px-2.5 py-1 text-xs sm:block"}`}>
         {formatSum(product.price)}
       </span>
