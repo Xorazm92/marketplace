@@ -31,7 +31,7 @@ export function CategoryTiles({ showcase, active, size = "large" }: { showcase: 
             <li key={item.category.id} className={small ? "w-20 shrink-0 sm:w-24" : "min-w-32 flex-1 sm:min-w-28"}>
               <Link href={`/catalog?category=${item.category.slug}`} aria-current={selected ? "page" : undefined} className="group block text-center">
                 <span className={`relative mx-auto block overflow-hidden ${small ? "h-18 w-18 rounded-full sm:h-22 sm:w-22" : "rounded-2xl"} ${selected ? "ring-2 ring-ink ring-offset-2" : ""}`}>
-                  <Cover item={item} index={i} iconSize={small ? "h-8 w-8" : "h-12 w-12"} sizes={small ? "80px" : "128px"} className={small ? "h-full w-full" : "aspect-square w-full"} />
+                  <Cover item={item} index={i} iconSize={small ? "h-8 w-8" : "h-12 w-12"} sizes={small ? "80px" : "(min-width: 1024px) 300px, (min-width: 640px) 170px, 128px"} className={small ? "h-full w-full" : "aspect-square w-full"} />
                   <LinkPending />
                 </span>
                 <span className={`mt-2 block leading-snug group-hover:underline ${small ? "text-[13px]" : "text-sm"} ${selected ? "font-bold" : "font-semibold"}`}>{item.category.name}</span>
